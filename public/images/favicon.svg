@@ -1,6 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <path d="M32.0,3.0 L37.1,9.6 L44.6,5.9 L46.3,14.0 L54.7,13.9 L52.7,22.0 L60.3,25.5 L55.0,32.0 L60.3,38.5 L52.7,42.0 L54.7,50.1 L46.3,50.0 L44.6,58.1 L37.1,54.4 L32.0,61.0 L26.9,54.4 L19.4,58.1 L17.7,50.0 L9.3,50.1 L11.3,42.0 L3.7,38.5 L9.0,32.0 L3.7,25.5 L11.3,22.0 L9.3,13.9 L17.7,14.0 L19.4,5.9 L26.9,9.6 Z"
-        fill="#e2482b" stroke="#1e1811" stroke-width="3.5" stroke-linejoin="round"/>
-  <text x="32" y="45" text-anchor="middle" font-family="'Arial Black',Arial,sans-serif"
-        font-weight="900" font-size="32" fill="#fff8ee">!</text>
+  <path d="M23 34 L23 20 A11 11 0 0 1 44 14" fill="none" stroke="#1e1811" stroke-width="5.5" stroke-linecap="round"/>
+  <rect x="13" y="28" width="38" height="28" rx="7" fill="#e2482b" stroke="#1e1811" stroke-width="3.5"/>
+  <polyline points="24,32 30,38 26,44 34,50 30,55" fill="none" stroke="#1e1811" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#1e1811">
+    <ellipse cx="43" cy="47" rx="3.6" ry="4.6"/>
+    <circle cx="43" cy="41" r="2.5"/>
+  </g>
+  <g stroke="#1e1811" stroke-width="1.6" stroke-linecap="round">
+    <line x1="39.8" y1="44.5" x2="36.6" y2="46"/>
+    <line x1="39.8" y1="47.5" x2="36.4" y2="48.5"/>
+    <line x1="39.8" y1="50.5" x2="36.6" y2="51"/>
+    <line x1="46.2" y1="44.5" x2="49.4" y2="46"/>
+    <line x1="46.2" y1="47.5" x2="49.6" y2="48.5"/>
+    <line x1="46.2" y1="50.5" x2="49.4" y2="51"/>
+  </g>
 </svg>

@@ -8,7 +8,7 @@ import { brief, priorities } from '../components/briefing';
 import Icon from '../components/Icon.astro';
 import Bookmark from '../components/Bookmark.astro';
 import Activity from '../components/Activity.astro';
-import Firmament from '../components/Firmament.astro';
+import Network from '../components/Network.astro';
 import Watchlist from '../components/Watchlist.astro';
 import Tagline from '../components/Tagline.astro';
 import Print from '../components/Print.astro';
@@ -24,9 +24,14 @@ const date = edition.toLocaleDateString('en-US',{month:'short',day:'numeric',yea
 <BaseLayout>
   <section class="cover" aria-label="Latest edition">
     <div class="shell">
-      <Firmament/>
+      <Network entries={entries}/>
       <div class="intro">
-        <time datetime={edition.toISOString().slice(0,10)}><i></i>Advisory update <span>·</span> {date}</time>
+        <time datetime={edition.toISOString().slice(0,10)}>
+          <svg aria-hidden="true" viewBox="0 0 20 14" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M1 1l6 6-6 6M10 12h9"/>
+          </svg>
+          Advisory update <span>·</span> {date}
+        </time>
         <h1>Vulnerability<br/><em>Intelligence</em></h1>
         <Tagline />
         <form role="search" action="/advisories/" class="lookup">

@@ -1,11 +1,20 @@
-/* The sky stays dark in both reading themes. */
 .cover {
   position: relative;
   isolation: isolate;
   overflow: clip;
-  background: #060916;
+  background: radial-gradient(ellipse at 68% 52%, #072c19, transparent 50%), #050b08;
   border-bottom: 1px solid var(--line);
-  color: #fffaf2;
+  color: #f0fcf4;
+}
+.cover::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: linear-gradient(#6dff920c 1px, transparent 1px),
+    linear-gradient(90deg, #6dff920c 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: linear-gradient(90deg, #000, transparent 68%);
 }
 .cover .shell {
   position: relative;
@@ -13,13 +22,8 @@
 .intro {
   position: relative;
   z-index: 1;
-  padding: clamp(43px, 4.8vw, 78px) 0;
-  width: 58%;
-  background: radial-gradient(
-    ellipse 68% 65% at 27% 57%,
-    #060916dd,
-    transparent
-  );
+  padding: clamp(43px, 4.65vw, 69px) 0;
+  width: 47%;
 }
 .intro time,
 .report-line,
@@ -39,59 +43,54 @@
 .intro time {
   gap: 12px;
   font: 500 0.765rem var(--mono);
-  color: #c6cde0;
+  color: #b3d4bd;
   letter-spacing: 0.105em;
   text-transform: uppercase;
 }
 .intro time span {
-  color: #ffdb9f;
+  color: #59ff92;
 }
-.intro time i {
-  height: 15px;
-  width: 15px;
-  background: #ffdb9f;
-  clip-path: polygon(
-    50% 0,
-    62% 37%,
-    100% 50%,
-    62% 63%,
-    50% 100%,
-    38% 63%,
-    0 50%,
-    38% 37%
-  );
+.intro time svg {
+  width: 1.55em;
+  height: 1.12em;
+  color: #59ff92;
 }
 .cover .intro h1 {
-  margin: 31px 0 0 -0.035em;
-  font: 460 min(7.35vw, 112px)/0.9 var(--display);
+  margin: 25px 0 0 -0.035em;
+  font: 700 min(6.25vw, 92px)/.99 var(--display);
   letter-spacing: -0.042em;
   text-wrap: nowrap;
 }
 .intro h1 em {
-  font-weight: 405;
-  color: #ffdb9f;
-  letter-spacing: -0.032em;
+  font-style: normal;
+  color: #59ff92;
+  background: linear-gradient(100deg, #a8ff8d, #57ff86 48%, #22e89a);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+@media (forced-colors: active) {
+  .intro h1 em { -webkit-text-fill-color: currentColor; }
 }
 .intro .tagline {
-  --tagline-accent: #ffda99;
-  margin: 12px 0 27px;
-  font-size: clamp(1.23rem, 1.85vw, 1.7rem);
+  --tagline-accent: #59ff92;
+  margin: 19px 0 27px;
+  font-size: clamp(1.15rem, 1.85vw, 1.7rem);
 }
 .lookup {
   position: relative;
   gap: 13px;
-  background: #10162ae6;
+  background: #0b1b11eb;
   max-width: 515px;
-  width: 80%;
-  border: 1px solid #495273;
-  border-radius: 13px;
+  width: 98%;
+  border: 1px solid #366245;
+  border-radius: 7px;
   padding: 0 16px 0 20px;
-  color: #ffda99;
+  color: #59ff92;
   box-shadow: 0 4px 20px #0002;
 }
 .lookup:focus-within {
-  border-color: #ffda99;
-  box-shadow: 0 0 24px #ffda9920;
+  border-color: #59ff92;
+  box-shadow: 0 0 24px #59ff9220;
 }
 .lookup input {
   min-width: 0;
@@ -101,19 +100,19 @@
   font:
     440 1rem Geist,
     sans-serif;
-  color: #f1f5ff;
-  caret-color: #ffda99;
+  color: #f2fff4;
+  caret-color: #59ff92;
 }
 .lookup input::placeholder {
-  color: #a3afc2;
+  color: #a2baaa;
 }
 .lookup kbd {
   font: 500 0.89rem var(--mono);
   display: grid;
   place-items: center;
-  border: 1px solid #364357;
-  color: #afbdd3;
-  background: #162032;
+  border: 1px solid #304d39;
+  color: #a7c6b0;
+  background: #12251a;
   width: 26px;
   height: 26px;
   border-radius: 4px;
@@ -493,14 +492,14 @@ a.more.button {
   padding-inline: 9px;
   border-radius: 4px;
   font: 500 0.84rem var(--mono);
-  background: #342d32;
-  color: #ffda99;
+  background: #153622;
+  color: #59ff92;
 }
 .jump:focus-visible {
-  outline-color: #ffda99;
+  outline-color: #59ff92;
 }
 .jump:hover {
-  background: #51414a;
+  background: #1a492f;
 }
 /* Tools and notes */
 .side {
@@ -513,7 +512,7 @@ a.more.button {
   isolation: isolate;
   border: 1px solid color-mix(in srgb, var(--hot) 34%, var(--line));
   border-radius: 8px;
-  background: linear-gradient(108deg, var(--layer) 18%, var(--purple-bg));
+  background: linear-gradient(108deg, var(--layer) 18%, var(--secondary-tint));
   padding: 26px;
 }
 .scanner-card::after {
@@ -521,11 +520,9 @@ a.more.button {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: repeating-radial-gradient(
-    ellipse at 84% 25%,
-    transparent 0 8px,
-    color-mix(in srgb, var(--hot) 16%, transparent) 8px 9px
-  );
+  background-image: linear-gradient(#76efa023 1px, transparent 1px),
+    linear-gradient(90deg, #76efa023 1px, transparent 1px);
+  background-size: 18px 18px;
   mask-image: linear-gradient(-125deg, black, transparent 50%);
 }
 .scanner-card:hover {
@@ -540,7 +537,7 @@ a.more.button {
 }
 .scanner-card h2,
 .desk-heading h2 {
-  font: 510 clamp(1.6rem, 2.45vw, 2.12rem)/1.1 var(--display);
+  font: 700 clamp(1.6rem, 2.45vw, 2.12rem)/1.1 var(--display);
   letter-spacing: -0.022em;
 }
 .scanner-card h2 {
@@ -560,14 +557,15 @@ a.more.button {
   font-weight: 600;
 }
 .desk-heading h2::before {
-  content: '✦';
-  margin-right: 12px;
-  color: var(--accent);
-  font:
-    400 0.62em Georgia,
-    serif;
-  vertical-align: 0.12em;
-  letter-spacing: -0.15em;
+  content: '';
+  display: inline-block;
+  width: .18em;
+  height: .7em;
+  transform: skewX(-18deg);
+  background: var(--accent);
+  box-shadow: .28em 0 var(--hot);
+  margin-right: .65em;
+  margin-left: .11em;
 }
 .notes {
   margin-top: 35px;
@@ -577,7 +575,7 @@ a.more.button {
   background: var(--tint);
 }
 .note:nth-of-type(2) div {
-  background: var(--purple-bg);
+  background: var(--secondary-tint);
 }
 .note:nth-of-type(2) .print {
   color: var(--hot);
@@ -623,12 +621,12 @@ a.more.button {
     gap: 10px;
   }
   .lookup {
-    width: 80%;
+    width: 98%;
   }
 }
 @media (max-width: 900px) {
   .intro {
-    width: 60%;
+    width: 47%;
     padding: 31px 0;
   }
   .intro time {
@@ -699,14 +697,14 @@ a.more.button {
     letter-spacing: 0.06em;
     gap: 9px;
   }
-  .intro time i {
-    width: 13px;
-    height: 13px;
+  .intro time svg {
+    width: 17px;
+    height: 12px;
   }
   .cover .intro h1 {
-    font-size: min(14.5vw, 80px);
-    line-height: 0.93;
-    margin: 22px 0 0;
+    font-size: min(13.5vw, 72px);
+    line-height: .99;
+    margin: 16px 0 0;
   }
   .intro .tagline {
     margin: 12px 0 20px;

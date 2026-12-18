@@ -1,0 +1,217 @@
+---
+import type { Brief } from './briefing';
+import Icon from './Icon.astro';
+
+interface Props { entries: Brief[] }
+const { entries } = Astro.props;
+const nodes = [
+  { x: 188, y: 186, route: 'M215 246L329 303' },
+  { x: 692, y: 178, route: 'M661 239L542 299' },
+  { x: 188, y: 392, route: 'M220 422L324 370' },
+];
+const featured = entries.filter(entry => entry.exploited).slice(0, nodes.length);
+---
+
+<div class="network">
+  <div class="art" aria-hidden="true">
+    <img fetchpriority="high" src="/images/network.webp" alt="" width="840" height="540" />
+    <svg viewBox="0 0 840 540" fill="none" stroke-linecap="round">
+      <defs>
+        <clipPath id="shield">
+          <path d="M316 100Q380 90 426 55Q470 80 536 80V167Q536 245 426 295Q316 244 316 170Z"/>
+        </clipPath>
+      </defs>
+      <g clip-path="url(#shield)">
+        <path class="sweep" d="M315 0H539" stroke="#deffe4" stroke-width="2" />
+      </g>
+      <g stroke="#b3ffbb" stroke-width="3">
+        <path class="packet" d="M0 148H38L135 197" />
+        <path class="packet" d="M843 149L745 198" />
+        <path class="packet" d="M504 390L565 420H656L797 492" />
+        {nodes.map(({route, x, y}, i) => (
+          <g style={'--delay:' + (-1.2 * i) + 's'}>
+            <path class="packet" d={route} stroke="white" />
+            <ellipse class="pulse" cx={x} cy={y} rx="13" ry="6" stroke="#ff876c" />
+          </g>
+        ))}
+      </g>
+    </svg>
+  </div>
+  {featured.length > 0 && (
+    <nav aria-label="Recent known exploited advisories">
+      {featured.map(({ url, vendor, identifier, title }, i) => (
+        <a href={url} class="node" title={title}
+          aria-label={vendor + ', ' + identifier + ', known exploited. ' + title}
+          style={'left:' + nodes[i].x / 840 * 100 + '%;top:' + (nodes[i].y - 54) / 540 * 100 + '%'}>
+          <span>{vendor}</span><Icon name="external" size={13}/>
+          <code>{identifier}</code>
+        </a>
+      ))}
+      <a class="legend" href="/advisories/?evidence=cisa-kev,vendor-confirmed-exploitation">Known exploited <Icon name="arrow" size={15}/></a>
+    </nav>
+  )}
+  <button class="motion" type="button" hidden aria-label="Pause animation">
+    <svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true">
+      <path d="M5 4h3v12H5zm7 0h3v12h-3z"/>
+      <path d="M5 3l12 7-12 7z"/>
+    </svg>
+  </button>
+</div>
+
+<script>
+  const panel = document.querySelector<HTMLElement>('.network')!;
+  const button = panel.querySelector<HTMLButtonElement>('.motion')!;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let paused = false;
+  try { paused = localStorage.getItem('vm-network-paused') === '1'; } catch {}
+  function syncMotion() {
+    panel.classList.toggle('moving', !paused && !reduced.matches);
+    button.hidden = reduced.matches;
+    button.title = paused ? 'Play animation' : 'Pause animation';
+    button.setAttribute('aria-label', button.title);
+  }
+  button.addEventListener('click', () => {
+    paused = !paused;
+    try { localStorage.setItem('vm-network-paused', paused ? '1' : '0'); } catch {}
+    syncMotion();
+  });
+  reduced.addEventListener('change', syncMotion);
+  syncMotion();
+</script>
+
+<style>
+  .network {
+    position: absolute;
+    width: 65%;
+    aspect-ratio: 840/540;
+    top: 50%;
+    right: -7%;
+    transform: translateY(-50%);
+  }
+  .art, .art img, .art svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .art {
+    mask-image: linear-gradient(90deg, transparent, black 18% 91%, transparent),
+      linear-gradient(transparent, black 9% 84%, transparent);
+    mask-composite: intersect;
+  }
+  .packet, .pulse, .sweep {
+    filter: drop-shadow(0 0 5px #65ff93);
+    animation: transmit 2.9s ease-in-out var(--delay, 0s) infinite;
+    animation-play-state: paused;
+  }
+  .packet { stroke-dasharray: 28 400; stroke-dashoffset: 32; }
+  .packet:nth-child(2) { --delay: -1s }
+  .packet:nth-child(3) { --delay: -2s }
+  .pulse {
+    filter: drop-shadow(0 0 4px coral);
+    transform-box: fill-box;
+    transform-origin: center;
+    animation-name: signal;
+    opacity: 0;
+  }
+  .sweep { animation-name: scan; animation-duration: 4.4s; }
+  .moving :is(.packet, .pulse, .sweep) { animation-play-state: running; }
+  @keyframes transmit { to { stroke-dashoffset: -350; } }
+  @keyframes signal {
+    0% { opacity: 0.95; transform: scale(.6); }
+    66%,100% { opacity: 0; transform: scale(2.8); }
+  }
+  @keyframes scan { from { transform: translateY(30px) } to { transform: translateY(340px) } }
+  .node, .legend, .motion {
+    position: absolute;
+    background: #08180ff5;
+    color: #effff4;
+    border: 1px solid #356448;
+    border-radius: 6px;
+    box-shadow: 0 5px 18px #00070185;
+    transition: border-color .2s, background .2s;
+  }
+  .node {
+    transform: translate(-50%, -100%);
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 2px 8px;
+    align-items: center;
+    padding: 8px 12px;
+    font-size: clamp(12px, 1vw, 15px);
+    font-weight: 640;
+    line-height: 1.35;
+    width: max-content;
+    max-width: 29%;
+  }
+  .node::before, .legend::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #ff786f;
+    box-shadow: 0 0 10px #ff594bae;
+  }
+  .node span, code {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .node :global(svg), .legend :global(svg) { color: #7cff9e; }
+  code {
+    font: 500 clamp(10px,.84vw,12px)/1.5 var(--mono);
+    color: #b4d5be;
+    grid-column: 1/-1;
+  }
+  .legend, .motion { display: flex; align-items: center; justify-content: center; }
+  .legend {
+    right: 15%;
+    bottom: 12%;
+    gap: 9px;
+    padding: 8px 12px;
+    font-size: clamp(11px,.95vw,14px);
+    font-weight: 580;
+  }
+  .motion {
+    bottom: 12%;
+    right: 8%;
+    width: 34px;
+    height: 34px;
+    color: #b4d5be;
+  }
+  .moving .motion path:last-child, .network:not(.moving) .motion path:first-child { display: none; }
+  :is(.node, .legend, .motion):is(:hover,:focus-visible) {
+    border-color: #63ff9b;
+    background: #133b25;
+    color: white;
+  }
+  @media (max-width: 1050px) {
+    .node { padding: 6px 8px; gap: 2px 6px; }
+    .legend { right: 18%; }
+  }
+  @media (max-width: 925px) {
+    code { display: none; }
+    .node { min-height: 34px; grid-template-columns: auto minmax(0, 1fr); }
+    .node :global(svg) { display: none; }
+    .legend { padding: 7px 8px; gap: 6px; }
+  }
+  @media (max-width: 700px) {
+    .network {
+      position: relative;
+      width: min(110vw, 610px);
+      top: auto;
+      left: 50%;
+      transform: translateX(-50%);
+      margin: 6px 0 0;
+    }
+    .legend { right: 19%; bottom: 9%; }
+    .motion { bottom: 9%; }
+  }
+  @media (max-width: 450px) {
+    .node { padding: 5px 7px; font-size: 11px; max-width: 30%; }
+    .legend :global(svg) { display: none; }
+    .legend { bottom: 7%; right: 20%; font-size: 10px; }
+    .motion { bottom: 7%; width: 32px; height: 32px; }
+  }
+</style>

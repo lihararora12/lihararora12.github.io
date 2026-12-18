@@ -69,12 +69,12 @@ const topics = [...counts].sort(([a, n], [b, m]) => m - n || a.localeCompare(b))
   .watch-dialog {
     width:min(560px,95vw);height:min(700px,90dvh);max-height:95dvh;
     padding:0;border:1px solid var(--edge);border-radius:18px;
-    background:var(--layer);color:var(--text);box-shadow:0 25px 110px #04011780;
+    background:var(--layer);color:var(--text);box-shadow:0 25px 110px #01080380;
     --pad:clamp(14px,4vw,26px);
   }
   .watch-dialog[open] {display:flex;flex-direction:column}
-  .watch-dialog::backdrop {background:#040619ac;backdrop-filter:blur(6px)}
-  .watch-head {padding:var(--pad) var(--pad) 12px;background:linear-gradient(145deg,var(--purple-bg),var(--layer) 65%)}
+  .watch-dialog::backdrop {background:#010803ac;backdrop-filter:blur(6px)}
+  .watch-head {padding:var(--pad) var(--pad) 12px;background:linear-gradient(145deg,var(--secondary-tint),var(--layer) 65%)}
   [data-dismiss] {float:right;padding:7px;color:var(--soft)}
   .watch-head h2 {font:520 2rem/1.2 var(--display);letter-spacing:-.03em}
   .watch-head p,[data-no-topic] {font-size:.91rem;color:var(--soft);margin:6px 0 16px}

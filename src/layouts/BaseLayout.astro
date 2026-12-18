@@ -8,13 +8,15 @@ interface Props {
   title?: string;
   description?: string;
   image?: string;
+  imageAlt?: string;
   article?: boolean;
 }
 
 const {
   title = 'vuln.management | Vulnerability management for the agentic era',
   description = 'Independent posts, practical playbooks, security advisories, and memes about modern vulnerability management.',
-  image = '/images/cosmos.jpg',
+  image = '/images/network.jpg',
+  imageAlt = 'vuln.management · Vulnerability Intelligence. Security is all about context. A green shield protects a network of servers.',
   article = false,
 } = Astro.props;
 
@@ -29,19 +31,17 @@ const socialImage = new URL(image, Astro.site);
     <meta name="viewport" content="width=device-width" />
     <meta name="generator" content={Astro.generator} />
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#080b19" />
+    <meta name="theme-color" content="#050b08" />
     <script is:inline>
       try {
-        if (localStorage.getItem('vm-celestial-theme') === 'light') {
+        const theme = localStorage.getItem('vm-theme') ?? localStorage.getItem('vm-celestial-theme');
+        if (theme === 'light') {
           document.documentElement.dataset.theme = 'light';
-          document.querySelector('meta[name="theme-color"]').content = '#faf7f2';
+          document.querySelector('meta[name="theme-color"]').content = '#f2f8f3';
         }
       } catch {}
     </script>
-    {Astro.url.pathname === '/' && (
-      <link rel="preload" href="/fonts/newsreader-latin-standard-italic.woff2" as="font" type="font/woff2" crossorigin />
-    )}
-    <link rel="preload" href="/fonts/newsreader-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/chakra-petch-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/svg+xml" href="/images/mark.svg" />
@@ -52,12 +52,12 @@ const socialImage = new URL(image, Astro.site);
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={socialImage} />
-    <meta property="og:image:alt" content="vuln.management · Vulnerability Intelligence. Security is all about context. A golden disk curves around a black hole in a violet nebula." />
+    <meta property="og:image:alt" content={imageAlt} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={socialImage} />
-    <meta name="twitter:image:alt" content="vuln.management · Vulnerability Intelligence. Security is all about context. A golden disk curves around a black hole in a violet nebula." />
+    <meta name="twitter:image:alt" content={imageAlt} />
     <title>{title}</title>
   </head>
   <body>

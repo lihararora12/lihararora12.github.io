@@ -35,9 +35,9 @@ const current = (href: string) => (href === '/' ? Astro.url.pathname === '/' : A
   theme.addEventListener('click', () => {
     const dark = root.dataset.theme !== 'dark';
     root.dataset.theme = dark ? 'dark' : 'light';
-    document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content = dark ? '#080b19' : '#faf7f2';
+    document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content = dark ? '#050b08' : '#f2f8f3';
     theme.setAttribute('aria-pressed', String(dark));
-    try { localStorage.setItem('vm-celestial-theme', root.dataset.theme); } catch {}
+    try { localStorage.setItem('vm-theme', root.dataset.theme); } catch {}
   });
 
   const toggle = document.querySelector<HTMLButtonElement>('#nav-toggle')!;

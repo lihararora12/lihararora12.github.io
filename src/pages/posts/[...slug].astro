@@ -1,5 +1,6 @@
 ---
 import { getCollection, render, type CollectionEntry } from 'astro:content';
+import Reading from '../../components/Reading.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { isPublished } from '../../lib/content';
 
@@ -13,7 +14,7 @@ interface Props {
 }
 
 const { entry } = Astro.props;
-const { Content } = await render(entry);
+const { Content, headings } = await render(entry);
 const date = entry.data.publishedAt.toLocaleDateString('en-US', {
   month: 'long',
   day: 'numeric',
@@ -23,11 +24,12 @@ const date = entry.data.publishedAt.toLocaleDateString('en-US', {
 ---
 
 <BaseLayout
-  title={`${entry.data.title} — vuln.management`}
+  title={`${entry.data.title} | vuln.management`}
   description={entry.data.description}
   article={true}
 >
   <article class="article-shell">
+    <a class="return" href="/posts/">← Posts</a>
     <header class="article-header">
       <p class="eyebrow">{entry.data.eyebrow}</p>
       <h1>{entry.data.title}</h1>
@@ -41,9 +43,9 @@ const date = entry.data.publishedAt.toLocaleDateString('en-US', {
         {entry.data.tags.map((tag) => <span class="tag">{tag}</span>)}
       </div>
     </header>
-    <div class="prose">
+    <Reading headings={headings}>
       <Content />
-    </div>
+    </Reading>
   </article>
   <aside class="article-cta">
     <div>
@@ -57,27 +59,5 @@ const date = entry.data.publishedAt.toLocaleDateString('en-US', {
 <style>
   .article-tags { margin-top: 1.4rem; }
 
-  .article-cta {
-    display: flex;
-    width: min(calc(100% - 2rem), 70rem);
-    margin: 0 auto 6rem;
-    padding: 1.6rem;
-    border: var(--bd);
-    border-radius: 16px;
-    background: var(--ink);
-    color: var(--paper);
-    box-shadow: var(--shadow-hard);
-    align-items: center;
-    justify-content: space-between;
-    gap: 2rem;
-    transform: rotate(-0.5deg);
-  }
-
-  .article-cta h2 { margin: 0; font-family: var(--font-display); font-size: clamp(1.5rem, 3vw, 2.2rem); line-height: 1.05; }
-  .article-cta .eyebrow { color: var(--mustard); }
-  .article-cta .eyebrow::before { background: var(--tomato); border-color: var(--paper); }
-
-  @media (max-width: 600px) {
-    .article-cta { align-items: flex-start; flex-direction: column; }
-  }
+  .article-cta h2 { font-size: clamp(1.5rem, 3vw, 2.2rem); }
 </style>

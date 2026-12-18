@@ -8,7 +8,7 @@ const advisories = (await getCollection('advisories')).filter(isPublished).sort(
 ---
 
 <BaseLayout
-  title="Security advisories — vuln.management"
+  title="Security advisories | vuln.management"
   description="Concise, source-linked security advisories focused on what vulnerability managers need to decide and do next."
 >
   <section class="section shell" aria-label="Security advisory explorer">
@@ -20,6 +20,6 @@ const advisories = (await getCollection('advisories')).filter(isPublished).sort(
 </BaseLayout>
 
 <style>
-  .disclaimer { margin-top: 2rem; padding: 1rem 1.2rem; border-left: 3px solid var(--signal); color: var(--muted); font-size: 0.82rem; }
+  .disclaimer { margin-top: 2rem; padding: 1rem 1.2rem; border-left: 3px solid var(--accent); color: var(--muted); font-size: 0.82rem; }
 
 </style>

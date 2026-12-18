@@ -1,0 +1,50 @@
+---
+import type { Brief } from './briefing';
+import { activity } from './activity';
+import Icon from './Icon.astro';
+interface Props { entries:Brief[]; edition:Date }
+const {entries,edition}=Astro.props;
+const days=Array.from({length:14},(_,i)=>{
+  const date = new Date(edition.getTime()-(13-i)*86400000);
+  const iso = date.toISOString().slice(0,10);
+  const label = date.toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
+  return {iso,label};
+});
+const {counts,totals,heights,points} = activity(entries,days.map(d=>d.iso));
+const signals = [
+  {label:'Published',key:'latest',icon:'pulse'},
+  {label:'Act now',key:'act-now',icon:'alert'},
+  {label:'Known exploited',key:'exploited',icon:'target'}
+] as const;
+---
+<section class="activity" aria-label="Advisories in the last 14 days">
+  <div class="activity-title"><div>Activity</div><span>Last 14 days</span></div>
+  <div class="indicators">
+    {signals.map(signal=>(
+      <button type="button" data-signal={signal.key} aria-controls="reports" aria-pressed="false">
+        <Icon name={signal.icon} size={23}/>
+        <span><b>{totals[signal.key]}</b>{signal.label}</span>
+      </button>
+    ))}
+  </div>
+  <div class="chart">
+    <svg viewBox="0 0 14 100" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="activity-fill" x2="0" y2="1">
+          <stop stop-color="var(--hot)" stop-opacity=".46" />
+          <stop offset="1" stop-color="var(--hot)" stop-opacity="0" />
+        </linearGradient>
+      </defs>
+      <polygon points={'.5,100 ' + points + ' 13.5,100'} fill="url(#activity-fill)" />
+      <polyline points={points} fill="none" stroke="var(--hot)" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
+    </svg>
+    <ol aria-label="Filter by advisory date">
+      {days.map((d,i)=><li style={{'--size':heights[i]+'%'}}>
+        <button type="button" data-day={d.iso} data-date={d.label} aria-label={d.label+' · '+counts.get(d.iso)+' advisories'} aria-pressed="false" aria-controls="reports">
+          <i></i><span>{d.label} · {counts.get(d.iso)}</span>
+        </button>
+      </li>)}
+    </ol>
+    <div><span>{days[0].label}</span><span>{days[13].label}</span></div>
+  </div>
+</section>

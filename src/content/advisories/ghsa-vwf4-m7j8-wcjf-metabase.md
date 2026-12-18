@@ -29,11 +29,11 @@ flow:
 sourceLinks:
   - label: "Metabase security update"
     url: "https://www.metabase.com/blog/security-update"
-  - label: "GitHub security advisory — GHSA-vwf4-m7j8-wcjf"
+  - label: "GitHub security advisory · GHSA-vwf4-m7j8-wcjf"
     url: "https://github.com/metabase/metabase/security/advisories/GHSA-vwf4-m7j8-wcjf"
-  - label: "NVD — CVE-2026-72898"
+  - label: "NVD · CVE-2026-72898"
     url: "https://nvd.nist.gov/vuln/detail/CVE-2026-72898"
-  - label: "CISA KEV — CVE-2026-72898"
+  - label: "CISA KEV · CVE-2026-72898"
     url: "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-72898"
 draft: false
 ---
@@ -68,7 +68,7 @@ For an internet-accessible reset endpoint, Metabase also recommends that you:
 
 ## What to look for
 
-Metabase describes a likely compromise pattern as a `POST /api/session/reset_password` returning HTTP 400 followed by `GET /api/user/current` returning HTTP 200. If that sequence appears in application or ingress logs, treat the instance as likely compromised—not merely waiting for a patch.
+Metabase describes a likely compromise pattern as a `POST /api/session/reset_password` returning HTTP 400 followed by `GET /api/user/current` returning HTTP 200. If that sequence appears in application or ingress logs, treat the instance as likely compromised, not merely waiting for a patch.
 
 ## Management note
 

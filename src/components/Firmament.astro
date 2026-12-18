@@ -1,0 +1,174 @@
+---
+const stars = [
+  [48.44, 27.46], [58.56, 18.95], [42.64, 89.1], [81, 87.72],
+  [95.26, 61.27], [94.34, 9.06], [68.3, 9.52], [58.92, 84.73],
+  [40.34, 12.51], [30.86, 61.73], [9.98, 81.05],
+];
+---
+<div class="sky" aria-hidden="true">
+  <img class="still" src="/images/eclipse.webp" width="2500" height="1000" alt="" fetchpriority="high" />
+  <img class="dust" width="2500" height="1000" alt="" />
+  <canvas width="900" height="600"></canvas>
+  {stars.map(([x,y],i) => (
+    <i style={`left:${x}%;top:${y}%;animation-delay:-${i*1.7}s;animation-duration:${3+i%4}s`}></i>
+  ))}
+  <span class="meteor"></span><span class="meteor second"></span>
+</div>
+<button class="motion" type="button" hidden title="Pause sky" aria-label="Pause sky">
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+    <path d="M4 3h3v10H4zM9 3h3v10H9z"/><path d="M4 2l9 6-9 6z"/>
+  </svg>
+</button>
+
+<script>
+  import { createHorizon } from './horizon';
+
+  const sky = document.querySelector<HTMLElement>('.sky')!;
+  const canvas = sky.querySelector('canvas')!;
+  const dust = sky.querySelector<HTMLImageElement>('.dust')!;
+  const motion = document.querySelector<HTMLButtonElement>('.motion')!;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const key = 'vm-sky-paused';
+  let paused = false;
+  let visible = false;
+  let elapsed = 0;
+  let last = 0;
+  let frame = 0;
+  let started = false;
+  let draw: ReturnType<typeof createHorizon>;
+  try { paused = localStorage.getItem(key) === 'true'; } catch {}
+
+  // Match the still on the first frame. Cap the drawing buffer and cadence
+  // separately from the high-resolution, static nebula behind the canvas.
+  function size() {
+    const width = Math.min(1350, Math.round(canvas.clientWidth * (window.devicePixelRatio || 1)));
+    if (width && width !== canvas.width) {
+      canvas.width = width;
+      canvas.height = Math.round(width * 2 / 3);
+      draw?.(elapsed);
+    }
+  }
+  function animate(now: number) {
+    if (!last || now - last >= 1000 / 30 - 1) {
+      if (last) elapsed += Math.min(100, now - last) / 1000;
+      last = now;
+      draw?.(elapsed);
+    }
+    frame = requestAnimationFrame(animate);
+  }
+  function syncMotion() {
+    const running = visible && !paused && !reduced.matches && !document.hidden;
+    sky.classList.toggle('running', running);
+    motion.hidden = reduced.matches;
+    motion.dataset.paused = String(paused);
+    motion.title = paused ? 'Play sky' : 'Pause sky';
+    motion.setAttribute('aria-label',motion.title);
+    if (!running) {
+      cancelAnimationFrame(frame);
+      frame = last = 0;
+      return;
+    }
+    if (!started) {
+      started = true;
+      dust.src = '/images/dark-sky.webp';
+      dust.decode().then(() => {
+        if (sky.classList.contains('running')) syncMotion();
+      }).catch(() => { /* Retain the still and CSS stars. */ });
+    }
+    if (!dust.naturalWidth || frame) return;
+    draw ??= createHorizon(canvas);
+    if (!draw) return;
+    size();
+    draw(elapsed);
+    sky.classList.add('live');
+    frame = requestAnimationFrame(animate);
+  }
+  canvas.addEventListener('webglcontextlost', event => {
+    event.preventDefault();
+    cancelAnimationFrame(frame);
+    frame = last = 0;
+    draw = undefined;
+    sky.classList.remove('live');
+  });
+  canvas.addEventListener('webglcontextrestored', syncMotion);
+  motion.addEventListener('click', () => {
+    paused = !paused;
+    try { localStorage.setItem(key,String(paused)); } catch {}
+    syncMotion();
+  });
+  reduced.addEventListener('change',syncMotion);
+  document.addEventListener('visibilitychange',syncMotion);
+  new ResizeObserver(() => { if (draw && frame) size(); }).observe(canvas);
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    syncMotion();
+  }).observe(sky);
+  syncMotion();
+</script>
+
+<style>
+  .sky {
+    position:absolute;
+    pointer-events:none;
+    width:min(100vw,1620px);
+    aspect-ratio:5 / 2;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    mask-image:linear-gradient(90deg,transparent,#000 5% 97%,transparent);
+  }
+  .sky img { width:100%;height:auto }
+  .dust,canvas {position:absolute;right:0;top:0;visibility:hidden}
+  canvas {width:60%;height:100%}
+  .live .still {visibility:hidden}
+  .live .dust,.live canvas {visibility:visible}
+  .sky i {
+    position:absolute;
+    border-radius:50%;
+    width:3px;
+    height:3px;
+    transform:translate(-50%,-50%);
+    background:#fff8e8;
+    box-shadow:0 0 5px 1px #f3e3ff,0 0 15px 4px #a591ff;
+    opacity:0;
+    animation:twinkle ease-in-out infinite;
+  }
+  .meteor {
+    position:absolute;top:4%;left:61%;width:8%;height:1px;
+    background:linear-gradient(90deg,#fff6dd,transparent);
+    filter:drop-shadow(0 0 3px #ceb1ff);
+    opacity:0;animation:fall 9s 1s ease-out infinite;
+  }
+  .meteor.second {left:99%;top:12%;width:6%;animation-delay:4s;animation-duration:11s}
+  .sky:not(.running) * {animation-play-state:paused}
+  @keyframes twinkle {0%,48%,100%{opacity:0}75%{opacity:.85}}
+  @keyframes fall {
+    0% {opacity:0;transform:rotate(-30deg) translateX(0) scaleX(.15)}
+    4% {opacity:1}
+    13%,100% {opacity:0;transform:rotate(-30deg) translateX(-180%) scaleX(1.4)}
+  }
+  .motion {
+    display:grid;place-items:center;position:absolute;bottom:18px;right:0;
+    z-index:2;width:38px;height:38px;border-radius:50%;color:#fff8ed;
+    background:#0b0c2066;border:1px solid #fff8ed55;backdrop-filter:blur(6px);
+  }
+  .motion:hover {background:#302745}
+  .motion[data-paused=false] path:last-child, .motion[data-paused=true] path:first-child {display:none}
+  @media(max-width:1620px) { .sky { mask-image: none } }
+  @media(max-width:1050px) {
+    .sky { mask-image:linear-gradient(transparent,#000 12% 88%,transparent) }
+  }
+  @media(max-width:700px) {
+    .motion {top:10px;right:-4px;bottom:auto}
+    .sky {
+      position:relative;
+      width:min(183vw,1080px);
+      left:50%;
+      top:auto;
+      transform:translateX(-73%);
+      mask-image:linear-gradient(#000 79%,transparent 100%),linear-gradient(90deg,transparent 46%,#000 52% 95%,transparent);
+      mask-composite:intersect;
+      margin-bottom:clamp(-22px,-3.5vw,-8px);
+    }
+  }
+</style>

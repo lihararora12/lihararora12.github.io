@@ -1,504 +1,115 @@
 ---
-import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import PostCard from '../components/PostCard.astro';
-import AdvisoryCard from '../components/AdvisoryCard.astro';
-import SecretScanner from '../components/SecretScanner.astro';
-import { isPublished, newestPostsFirst, newestAdvisoriesFirst, advisoryUrl } from '../lib/content';
+import '../styles/cover.css';
+import { getCollection } from 'astro:content';
+import { isPublished, newestPostsFirst, newestAdvisoriesFirst, postUrl } from '../lib/content';
 import { DETECTORS } from '../lib/secret-scanner/detectors';
+import { brief, priorities } from '../components/briefing';
+import Icon from '../components/Icon.astro';
+import Bookmark from '../components/Bookmark.astro';
+import Activity from '../components/Activity.astro';
+import Firmament from '../components/Firmament.astro';
+import Watchlist from '../components/Watchlist.astro';
+import Tagline from '../components/Tagline.astro';
+import Print from '../components/Print.astro';
 
 const posts = (await getCollection('posts')).filter(isPublished).sort(newestPostsFirst);
 const advisories = (await getCollection('advisories')).filter(isPublished).sort(newestAdvisoriesFirst);
-const detectorCount = DETECTORS.length;
-const priorityLabels = { 'act-now': 'Act now', high: 'High priority', watch: 'Watch' };
-
-// Patch forecast: weather-style read on the last 14 days of advisories.
-const now = new Date();
-const DAY = 86_400_000;
-const recentAdvisories = advisories.filter(
-  (a) => now.getTime() - a.data.advisoryDate.getTime() < 14 * DAY,
-);
-const actNowCount = recentAdvisories.filter((a) => a.data.priority === 'act-now').length;
-const kevCount = recentAdvisories.filter((a) => a.data.kev).length;
-const highCount = recentAdvisories.filter((a) => a.data.priority === 'high').length;
-const condition = actNowCount > 0 || kevCount > 0 ? 'STORMY' : highCount > 0 ? 'ELEVATED' : 'CALM';
-const conditionCopy = {
-  STORMY: 'Known-exploited vulnerabilities are in the wild. Patch like it is raining.',
-  ELEVATED: 'High-priority advisories are stacking up. Keep the umbrella within reach.',
-  CALM: 'No fires on the board this week. Enjoy it; it will not last.',
-}[condition];
-
-const weekBars = Array.from({ length: 7 }, (_, i) => {
-  const d = new Date(now.getTime() - (6 - i) * DAY);
-  const key = d.toISOString().slice(0, 10);
-  const count = advisories.filter((a) => a.data.advisoryDate.toISOString().slice(0, 10) === key).length;
-  return {
-    label: d.toLocaleDateString('en-US', { weekday: 'narrow', timeZone: 'UTC' }),
-    full: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }),
-    count,
-  };
-});
-const maxBar = Math.max(1, ...weekBars.map((b) => b.count));
-const forecastDate = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-
-const tickerItems = advisories.slice(0, 10);
-const fanCards = advisories.slice(0, 3);
-const fanRotations = ['-9deg', '5deg', '-3deg'];
+// The issue date follows the collection, including on rebuilds with no new material.
+const edition = advisories[0]?.data.advisoryDate ?? new Date();
+const entries=advisories.map(brief);
+const date = edition.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
 ---
 
 <BaseLayout>
-  <!-- ================= HERO ================= -->
-  <section class="hero">
-    <div class="section-shell hero-inner">
-      <div class="hero-copy">
-        <p class="kicker"><span class="live-dot"></span>Issue no. 42 · The security zine</p>
-        <h1 class="display">Security is all about <span class="hl">context.</span></h1>
-        <p class="lede">
-          Practical security thinking for systems that increasingly write, deploy, and operate themselves. Fewer buzzwords. Better evidence. Occasional memes.
-        </p>
-        <div class="hero-actions">
-          <a class="btn" href="/advisories/">Check advisories</a>
-          <a class="btn btn-ghost" href="#scanner-deck">Run the scanner ↓</a>
-        </div>
-        <div class="hero-telemetry" aria-label="Site telemetry">
-          <span class="sticker"><strong>{advisories.length}</strong>&nbsp;advisories tracked</span>
-          <span class="sticker teal"><strong>{detectorCount}</strong>&nbsp;detectors online</span>
-          <span class="sticker tomato">Status: context required</span>
-        </div>
+  <section class="cover" aria-label="Latest edition">
+    <div class="shell">
+      <Firmament/>
+      <div class="intro">
+        <time datetime={edition.toISOString().slice(0,10)}><i></i>Advisory update <span>·</span> {date}</time>
+        <h1>Vulnerability<br/><em>Intelligence</em></h1>
+        <Tagline />
+        <form role="search" action="/advisories/" class="lookup">
+          <Icon name="search" size={21}/>
+          <input type="search" aria-label="Search advisories" aria-controls="reports" name="q" placeholder="Search CVEs, vendors, products…" autocomplete="off" spellcheck="false" />
+          <kbd aria-hidden="true">/</kbd>
+          <button class="jump" type="button" aria-controls="reports" hidden>
+            <span></span><Icon name="down" size={16}/>
+          </button>
+        </form>
       </div>
-
-      <div class="hero-visual" id="hero-visual" aria-hidden="true">
-        <div class="fan">
-          {fanCards.map((a, i) => (
-            <a class="fan-card" style={`--r: ${fanRotations[i]}`} href={advisoryUrl(a)} tabindex="-1">
-              <span class="fan-id">{a.data.identifier}</span>
-              <strong>{a.data.vendor} {a.data.product}</strong>
-              <span class:list={['priority', a.data.priority]}>{priorityLabels[a.data.priority]}</span>
+    </div>
+  </section>
+  <div class="shell"><Activity entries={entries} edition={edition}/></div>
+  <div class="shell briefing">
+    <section class="desk" aria-labelledby="latest">
+      <div class="desk-heading">
+        <h2 id="latest">Advisory feed</h2>
+        <a href="/advisories/">View all {entries.length} <Icon name="arrow" size={17}/></a>
+      </div>
+      <Watchlist advisories={advisories} />
+      <div class="filters" role="group" aria-label="Filter advisories">
+        <button data-view="latest" aria-pressed="true">Latest</button>
+        <button data-view="act-now" aria-pressed="false">Act now</button>
+        <button data-view="exploited" aria-pressed="false">Known exploited</button>
+        <button data-view="saved" aria-pressed="false"><Icon name="bookmark" size={16}/>Saved</button>
+      </div>
+      <div class="active-filters">
+        <button class="day-filter" hidden><span></span><Icon name="close" size={15}/></button>
+        <button class="query-filter" hidden><span></span><Icon name="close" size={15}/></button>
+      </div>
+      <p class="sr-only" role="status" id="results-status"></p>
+      <div id="reports">
+        {entries.slice(0,7).map(item=>(
+          <article class="report">
+            <a href={item.url}>
+              <div class="report-line">
+                <code>{item.identifier}</code>
+                <span class:list={['priority',item.priority]}>{priorities[item.priority]}</span>
+              </div>
+              <h3>{item.title}</h3>
+              <div class="byline"><span>{item.vendor}</span><time datetime={item.day}>{item.date}</time></div>
             </a>
-          ))}
-        </div>
-        <div class="starburst hero-seal"><span>Fresh<br />CVEs<br />daily</span></div>
-        <span class="sticker paper hero-sticker s1">No tracking</span>
-        <span class="sticker hero-sticker s2">100% independent</span>
+            <Bookmark url={item.url} identifier={item.identifier}/>
+          </article>
+        ))}
       </div>
-    </div>
-  </section>
+      <div class="no-results" hidden>
+        <h3></h3><p></p>
+        <button type="button">Show latest</button>
+      </div>
+      <button class="more button secondary" hidden>Show more <Icon name="down" size={16}/></button>
+      <a class="more button secondary" href="/advisories/">Explore all advisories <Icon name="arrow" size={17}/></a>
+    </section>
+    <aside class="side">
+      <a class="scanner-card" id="scanner-deck" href="/scanner/">
+        <img src="/images/vault.svg" width="200" height="180" alt=""/>
+        <div class="utility"><Icon name="scanner" size={25}/> Local tool</div>
+        <h2>Secret scanner</h2>
+        <p>Check code, configs, and logs with {DETECTORS.length} detectors. Runs in your browser.</p>
+        <span>Open scanner <Icon name="external" size={17}/></span>
+      </a>
 
-  <!-- ================= TICKER ================= -->
-  <div class="ticker-tape" aria-label="Latest advisories ticker">
-    <div class="marquee">
-      <div class="marquee-track">
-        {tickerItems.map((a) => (
-          <span class="ticker-item"><span class="tick-star">★</span><code>{a.data.identifier}</code> {a.data.vendor} {a.data.product}</span>
+      <section class="notes">
+        <div class="desk-heading">
+          <h2>Field notes</h2>
+          <a href="/posts/">All posts <Icon name="arrow" size={16}/></a>
+        </div>
+        {posts.slice(0,3).map((entry,index)=>(
+          <a class="note" href={postUrl(entry)}>
+            <div><Print index={index}/></div>
+            <span><small>{entry.data.eyebrow} · {entry.data.readingTime}</small>{entry.data.title}</span>
+          </a>
         ))}
-        {tickerItems.map((a) => (
-          <span class="ticker-item" aria-hidden="true"><span class="tick-star">★</span><code>{a.data.identifier}</code> {a.data.vendor} {a.data.product}</span>
-        ))}
-      </div>
-    </div>
+      </section>
+      <a class="extra" href="/memes/">
+        <Icon name="smile" size={26}/>
+        <div><h3>Meme archive</h3><p>39 artifacts of security culture.</p></div>
+        <Icon name="external" size={17}/>
+      </a>
+    </aside>
   </div>
-
-  <!-- ================= STATS ================= -->
-  <section class="section-block stats-band" aria-label="Site statistics">
-    <div class="section-shell stats-grid">
-      <div class="stat-card reveal"><span class="stat-num display" data-count={advisories.length}>0</span><span class="stat-label">advisories tracked</span></div>
-      <div class="stat-card reveal"><span class="stat-num display" data-count={posts.length}>0</span><span class="stat-label">field notes published</span></div>
-      <div class="stat-card reveal"><span class="stat-num display" data-count={detectorCount}>0</span><span class="stat-label">secret detectors</span></div>
-      <div class="stat-card reveal"><span class="stat-num display" data-count="39">0</span><span class="stat-label">memes deployed</span></div>
-    </div>
-  </section>
-
-  <!-- ================= FORECAST ================= -->
-  <section class="section-block forecast-band" aria-labelledby="forecast-heading">
-    <div class="section-shell forecast-grid">
-      <div class="reveal">
-        <p class="kicker alt">Patch forecast · {forecastDate}</p>
-        <p class="forecast-copy">{conditionCopy}</p>
-        <div class="forecast-meta">
-          <span class="sticker paper"><strong>{recentAdvisories.length}</strong>&nbsp;advisories / 14d</span>
-          <span class="sticker tomato"><strong>{kevCount}</strong>&nbsp;known-exploited</span>
-          <span class="sticker"><strong>{actNowCount}</strong>&nbsp;act-now</span>
-        </div>
-        <div class="forecast-week" role="img" aria-label={`Advisories published per day over the last 7 days, ending ${forecastDate}`}>
-          {weekBars.map((b) => (
-            <div class="forecast-day">
-              <span class="forecast-count">{b.count > 0 ? b.count : ''}</span>
-              <div class="forecast-bar" style={`--h: ${(b.count / maxBar * 100).toFixed(0)}%`} title={`${b.full}: ${b.count} advisories`}></div>
-              <span class="forecast-label">{b.label}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-      <div class="stamp-wrap reveal">
-        <div class="rubber-stamp" data-condition={condition.toLowerCase()} id="forecast-heading">{condition}</div>
-        <p class="stamp-caption">Field report · sweep 03 · {kevCount + actNowCount} contacts on the board</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- ================= ADVISORIES ================= -->
-  <section class="section-block" aria-labelledby="advisory-heading">
-    <div class="section-shell">
-      <div class="section-head reveal">
-        <div>
-          <p class="kicker">Advisory desk</p>
-          <h2 id="advisory-heading">Known exploitation already skipped the prioritization meeting.</h2>
-        </div>
-        <a class="text-link" href="/advisories/">All advisories →</a>
-      </div>
-      <div class="card-grid">
-        {advisories.slice(0, 3).map((entry) => <AdvisoryCard entry={entry} />)}
-      </div>
-    </div>
-  </section>
-
-  <!-- ================= SCANNER DECK ================= -->
-  <section class="section-block scanner-band" id="scanner-deck" aria-labelledby="scanner-heading">
-    <div class="section-shell">
-      <div class="section-head reveal">
-        <div>
-          <p class="kicker alt"><span class="live-dot"></span>Live demo · try it right here</p>
-          <h2 id="scanner-heading">Find leaked secrets without leaking them.</h2>
-        </div>
-      </div>
-      <p class="deck-lede reveal">Paste code, config, or logs below. {detectorCount} detectors run entirely in your browser and return redacted findings, reasoned risk scores, and rotation guidance. Nothing uploads. Nothing phones home.</p>
-      <div class="reveal">
-        <SecretScanner />
-      </div>
-    </div>
-  </section>
-
-  <!-- ================= POSTS ================= -->
-  <section class="section-block" aria-labelledby="latest-posts">
-    <div class="section-shell">
-      <div class="section-head reveal">
-        <div>
-          <p class="kicker">Latest transmissions</p>
-          <h2 id="latest-posts">For the work after the scanner finishes yelling.</h2>
-        </div>
-        <a class="text-link" href="/posts/">All posts →</a>
-      </div>
-      <div class="card-grid">
-        {posts.slice(0, 3).map((entry, index) => <PostCard entry={entry} index={index} />)}
-      </div>
-    </div>
-  </section>
-
-  <!-- ================= MEMES ================= -->
-  <section class="section-block">
-    <div class="section-shell">
-      <div class="meme-deck reveal" data-tilt>
-        <div class="polaroid">
-          <span class="tape t1" aria-hidden="true"></span>
-          <span class="tape t2" aria-hidden="true"></span>
-          <img src="/images/photos/memes-24.jpg" alt="Security meme from the archive" loading="lazy" />
-          <span class="polaroid-caption">exhibit A: the backlog</span>
-        </div>
-        <div class="meme-copy">
-          <p class="kicker">Compensating control</p>
-          <h2 class="display">When remediation is blocked, <span class="hl-tomato">deploy humor.</span></h2>
-          <a class="btn" href="/memes/">Open the meme archive</a>
-        </div>
-      </div>
-    </div>
-  </section>
 </BaseLayout>
-
 <script>
-  // ---------- reveal on scroll ----------
-  (() => {
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
-    }, { threshold: 0.12 });
-    document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
-  })();
-
-  // ---------- count-up stats ----------
-  (() => {
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((e) => {
-        if (!e.isIntersecting) return;
-        const el = e.target;
-        io.unobserve(el);
-        const target = parseInt(el.getAttribute('data-count') || '0', 10);
-        const dur = 1100, t0 = performance.now();
-        const tick = (t: number) => {
-          const p = Math.min(1, (t - t0) / dur);
-          const eased = 1 - Math.pow(1 - p, 3);
-          el.textContent = String(Math.round(target * eased));
-          if (p < 1) requestAnimationFrame(tick);
-        };
-        requestAnimationFrame(tick);
-      });
-    }, { threshold: 0.5 });
-    document.querySelectorAll('[data-count]').forEach((el) => io.observe(el));
-  })();
-
-  // ---------- tilt cards ----------
-  (() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    document.querySelectorAll<HTMLElement>('[data-tilt]').forEach((card) => {
-      card.addEventListener('pointermove', (e: PointerEvent) => {
-        const r = card.getBoundingClientRect();
-        const px = (e.clientX - r.left) / r.width - 0.5;
-        const py = (e.clientY - r.top) / r.height - 0.5;
-        card.style.transform = `perspective(900px) rotateX(${(-py * 4).toFixed(2)}deg) rotateY(${(px * 5).toFixed(2)}deg)`;
-      });
-      card.addEventListener('pointerleave', () => { card.style.transform = ''; });
-    });
-  })();
-
-  // ---------- hero fan parallax ----------
-  (() => {
-    const visual = document.getElementById('hero-visual');
-    if (!visual || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    window.addEventListener('pointermove', (e) => {
-      const x = e.clientX / window.innerWidth - 0.5;
-      const y = e.clientY / window.innerHeight - 0.5;
-      visual.style.transform = `translate(${x * 18}px, ${y * 12}px)`;
-    }, { passive: true });
-  })();
+  import '../components/desk';
 </script>
-
-<style>
-  /* ---------- hero ---------- */
-  .hero {
-    position: relative;
-    overflow: clip;
-    padding: clamp(3.5rem, 7vw, 6rem) 0 clamp(3rem, 6vw, 5rem);
-    border-bottom: var(--bd);
-    background:
-      radial-gradient(700px 380px at 88% 8%, rgba(226, 72, 43, 0.14), transparent 65%),
-      radial-gradient(600px 420px at 4% 90%, rgba(242, 176, 30, 0.16), transparent 65%);
-  }
-  .hero-inner {
-    display: grid;
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
-    gap: clamp(2rem, 5vw, 4rem);
-    align-items: center;
-  }
-  .hero-copy .display {
-    font-size: clamp(3rem, 7vw, 6rem);
-    margin: 1.2rem 0 0;
-    max-width: 11ch;
-    text-wrap: balance;
-    transform: rotate(-0.8deg);
-  }
-  .lede { margin: 1.6rem 0 0; }
-  .hero-actions { display: flex; flex-wrap: wrap; gap: 0.9rem; margin-top: 2.1rem; }
-  .hero-telemetry {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.7rem;
-    margin-top: 2.2rem;
-  }
-  .hero-telemetry .sticker strong { font-family: var(--font-display); font-weight: 400; }
-
-  .hero-visual { position: relative; height: clamp(340px, 36vw, 500px); transition: transform 0.25s ease-out; }
-  .fan { position: absolute; inset: 0; }
-  .fan-card {
-    position: absolute;
-    width: min(72%, 300px);
-    padding: 1.1rem 1.1rem 1rem;
-    background: var(--card);
-    border: var(--bd);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-hard-sm);
-    color: var(--ink);
-    text-decoration: none;
-    transform: rotate(var(--r));
-    transition: transform 0.2s;
-    pointer-events: none;
-  }
-  .fan-card:nth-child(1) { top: 4%; left: 2%; }
-  .fan-card:nth-child(2) { top: 30%; left: 22%; }
-  .fan-card:nth-child(3) { top: 58%; left: 6%; }
-  .fan-card:hover { transform: rotate(0deg) scale(1.04); z-index: 5; }
-  .fan-id {
-    display: inline-block;
-    font-family: var(--font-mono);
-    font-size: 0.66rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    background: var(--ink);
-    color: var(--mustard);
-    padding: 0.25em 0.6em;
-    border-radius: 6px;
-    margin-bottom: 0.6rem;
-  }
-  .fan-card strong { display: block; font-family: var(--font-display); font-size: 1.05rem; line-height: 1.15; margin-bottom: 0.7rem; }
-  .hero-seal { position: absolute; top: 0; right: 0; width: clamp(110px, 24%, 150px); }
-  .hero-sticker { position: absolute; }
-  .hero-sticker.s1 { bottom: 12%; right: 4%; transform: rotate(3deg); }
-  .hero-sticker.s2 { bottom: 2%; left: 30%; transform: rotate(-2deg); background: var(--sky); color: #f2f8ff; }
-
-  /* ---------- stats ---------- */
-  .stats-band { padding-block: clamp(2.5rem, 5vw, 4rem); }
-  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2rem; }
-  .stat-card {
-    padding: 1.3rem 1.2rem 1.1rem;
-    background: var(--card);
-    border: var(--bd);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-hard-sm);
-    transform: rotate(-0.6deg);
-    transition: transform 0.18s, box-shadow 0.18s;
-  }
-  .stat-card:nth-child(2n) { transform: rotate(0.7deg); }
-  .stat-card:hover { transform: rotate(0deg) translate(-2px, -2px); box-shadow: var(--shadow-hard); }
-  .stat-num { display: block; font-size: clamp(2.6rem, 4.5vw, 4rem); }
-  .stat-label {
-    display: block;
-    margin-top: 0.4rem;
-    font-family: var(--font-mono);
-    font-size: 0.64rem;
-    font-weight: 700;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-
-  /* ---------- forecast ---------- */
-  .forecast-band { border-block: var(--bd); background: var(--paper-deep); }
-  .forecast-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
-    gap: clamp(2.5rem, 6vw, 5rem);
-    align-items: center;
-  }
-  .forecast-copy {
-    margin: 1.3rem 0 0;
-    max-width: 38ch;
-    font-size: 1.15rem;
-    font-weight: 700;
-    line-height: 1.55;
-  }
-  .forecast-meta { display: flex; flex-wrap: wrap; gap: 0.7rem; margin-top: 1.4rem; }
-  .forecast-meta .sticker strong { font-family: var(--font-display); font-weight: 400; }
-  .forecast-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.7rem; margin-top: 2rem; max-width: 30rem; }
-  .forecast-day { display: flex; min-height: 8.5rem; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0.4rem; }
-  .forecast-count { min-height: 1.1rem; font-family: var(--font-display); font-size: 0.85rem; color: var(--tomato-deep); }
-  .forecast-bar {
-    width: 100%; max-width: 2.6rem;
-    height: var(--h); min-height: 6px;
-    border: var(--bd-thin);
-    border-radius: 8px 8px 3px 3px;
-    background: repeating-linear-gradient(-45deg, var(--mustard), var(--mustard) 8px, #e09c12 8px, #e09c12 16px);
-    box-shadow: 3px 3px 0 var(--ink);
-    transition: transform 0.15s;
-  }
-  .forecast-day:hover .forecast-bar { transform: scaleY(1.05) rotate(-1deg); }
-  .forecast-label { font-family: var(--font-mono); font-size: 0.62rem; font-weight: 700; text-transform: uppercase; color: var(--muted); }
-
-  .stamp-wrap { display: flex; flex-direction: column; align-items: center; gap: 1.2rem; }
-  .rubber-stamp {
-    padding: 0.9rem 2.2rem;
-    border: 6px solid var(--tomato-deep);
-    border-radius: 12px;
-    color: var(--tomato-deep);
-    font-family: var(--font-display);
-    font-size: clamp(2.6rem, 6vw, 5rem);
-    letter-spacing: 0.02em;
-    transform: rotate(-6deg);
-    text-transform: uppercase;
-    background: rgba(226, 72, 43, 0.06);
-    box-shadow: inset 0 0 0 3px rgba(226, 72, 43, 0.25);
-    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.9 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
-    animation: stamp-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
-  }
-  .rubber-stamp[data-condition="elevated"] { border-color: #b57e0a; color: #b57e0a; background: rgba(242, 176, 30, 0.08); box-shadow: inset 0 0 0 3px rgba(242, 176, 30, 0.3); }
-  .rubber-stamp[data-condition="calm"] { border-color: var(--teal); color: var(--teal); background: rgba(23, 128, 107, 0.06); box-shadow: inset 0 0 0 3px rgba(23, 128, 107, 0.25); }
-  @keyframes stamp-in {
-    0% { opacity: 0; transform: rotate(-6deg) scale(2.2); }
-    60% { opacity: 1; transform: rotate(-6deg) scale(0.94); }
-    100% { opacity: 1; transform: rotate(-6deg) scale(1); }
-  }
-  .stamp-caption {
-    margin: 0;
-    font-family: var(--font-mono);
-    font-size: 0.66rem;
-    font-weight: 700;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-
-  /* ---------- scanner band ---------- */
-  .scanner-band { background: var(--paper-deep); border-block: var(--bd); }
-  .deck-lede {
-    max-width: 62ch;
-    margin: 0 0 2rem;
-    color: var(--muted);
-    font-size: 1.02rem;
-    font-weight: 600;
-    line-height: 1.65;
-  }
-
-  /* ---------- meme deck ---------- */
-  .meme-deck {
-    display: grid;
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-    gap: clamp(2rem, 5vw, 4rem);
-    align-items: center;
-    padding: clamp(1.8rem, 4vw, 3rem);
-    background: var(--card);
-    border: var(--bd);
-    border-radius: 20px;
-    box-shadow: var(--shadow-hard-lg);
-    transform: rotate(-0.5deg);
-  }
-  .polaroid {
-    position: relative;
-    padding: 0.9rem 0.9rem 3.2rem;
-    background: #fff;
-    border: var(--bd-thin);
-    box-shadow: var(--shadow-hard-sm);
-    transform: rotate(-2.5deg);
-    transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.3, 1.3);
-  }
-  .meme-deck:hover .polaroid { transform: rotate(0.5deg) scale(1.02); }
-  .polaroid img { display: block; width: 100%; height: auto; border: 2px solid var(--ink); }
-  .polaroid-caption {
-    position: absolute;
-    bottom: 0.8rem; left: 0; right: 0;
-    text-align: center;
-    font-family: var(--font-mono);
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-  .tape {
-    position: absolute;
-    top: -14px;
-    width: 96px; height: 28px;
-    background: rgba(242, 176, 30, 0.75);
-    border-left: 2px dashed rgba(30, 24, 17, 0.4);
-    border-right: 2px dashed rgba(30, 24, 17, 0.4);
-    z-index: 2;
-  }
-  .tape.t1 { left: 8%; transform: rotate(-8deg); }
-  .tape.t2 { right: 8%; transform: rotate(7deg); background: rgba(224, 101, 154, 0.65); }
-  .meme-copy h2 {
-    margin: 1.1rem 0 1.8rem;
-    font-size: clamp(2rem, 4vw, 3.4rem);
-    max-width: 16ch;
-  }
-
-  @media (max-width: 960px) {
-    .hero-inner { grid-template-columns: 1fr; }
-    .hero-visual { height: 380px; }
-    .forecast-grid { grid-template-columns: 1fr; }
-    .stamp-wrap { order: -1; }
-    .stats-grid { grid-template-columns: 1fr 1fr; }
-    .meme-deck { grid-template-columns: 1fr; }
-  }
-  @media (max-width: 600px) {
-    .hero-copy .display { font-size: clamp(2.5rem, 13vw, 3.4rem); }
-    .hero-visual { height: 340px; }
-    .fan-card { width: 78%; }
-    .hero-seal { width: 96px; }
-    .stats-grid { grid-template-columns: 1fr 1fr; gap: 0.9rem; }
-  }
-</style>

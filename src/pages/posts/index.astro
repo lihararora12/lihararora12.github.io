@@ -8,11 +8,11 @@ const posts = (await getCollection('posts')).filter(isPublished).sort(newestPost
 ---
 
 <BaseLayout
-  title="Posts — vuln.management"
+  title="Posts | vuln.management"
   description="Practical posts about modern vulnerability management, AI agents, and the backlog that refuses to become self-aware."
 >
-  <h1 class="sr-only">Posts</h1>
   <section class="section shell" aria-label="All posts">
+    <h1 class="page-title">Posts</h1>
     <div class="card-grid">
       {posts.map((entry, index) => <PostCard entry={entry} index={index} />)}
     </div>

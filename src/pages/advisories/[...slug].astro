@@ -1,5 +1,8 @@
 ---
 import { getCollection, render, type CollectionEntry } from 'astro:content';
+import Reading from '../../components/Reading.astro';
+import Follow from '../../components/Follow.astro';
+import Bookmark from '../../components/Bookmark.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import AdvisoryFlow from '../../components/AdvisoryFlow.astro';
 import { isPublished } from '../../lib/content';
@@ -14,7 +17,7 @@ interface Props {
 }
 
 const { entry } = Astro.props;
-const { Content } = await render(entry);
+const { Content, headings } = await render(entry);
 const published = entry.data.advisoryDateLabel ?? entry.data.advisoryDate.toLocaleDateString('en-US', {
   month: 'long',
   day: 'numeric',
@@ -30,12 +33,14 @@ const due = entry.data.dueDate?.toLocaleDateString('en-US', {
 const labels = { 'act-now': 'Act now', high: 'High priority', watch: 'Watch' };
 ---
 
-<BaseLayout title={`${entry.data.identifier}: ${entry.data.vendor} ${entry.data.product} — vuln.management`} description={entry.data.summary} article={true}>
+<BaseLayout title={`${entry.data.identifier}: ${entry.data.vendor} ${entry.data.product} | vuln.management`} description={entry.data.summary} article={true}>
   <article class="article-shell">
+    <a class="return" href="/advisories/">← Advisories</a>
     <header class="article-header advisory-header">
       <div class="advisory-kicker">
         <span class:list={['priority', entry.data.priority]}>{labels[entry.data.priority]}</span>
         <span>{entry.data.status}</span>
+        <Bookmark url={Astro.url.pathname} identifier={entry.data.identifier}/>
       </div>
       <p class="eyebrow">Advisory · {entry.data.identifier}</p>
       <h1>{entry.data.title}</h1>
@@ -43,8 +48,8 @@ const labels = { 'act-now': 'Act now', high: 'High priority', watch: 'Watch' };
       <div class="article-meta"><span>Advisory published {published}</span><span>Independent summary</span></div>
 
       <dl class="advisory-facts">
-        <div class="fact"><dt>Vendor</dt><dd>{entry.data.vendor}</dd></div>
-        <div class="fact"><dt>Product</dt><dd>{entry.data.product}</dd></div>
+        <div class="fact"><dt>Vendor <Follow kind="Vendor" name={entry.data.vendor} /></dt><dd>{entry.data.vendor}</dd></div>
+        <div class="fact"><dt>Product <Follow kind="Product" name={entry.data.product} /></dt><dd>{entry.data.product}</dd></div>
         <div class="fact"><dt>Identifier / CWE</dt><dd>{entry.data.identifier}{entry.data.cwes.length > 0 && <><br />{entry.data.cwes.join(', ')}</>}</dd></div>
         <div class="fact"><dt>Action timing</dt><dd>{due ?? 'Immediate'}</dd></div>
       </dl>
@@ -52,11 +57,10 @@ const labels = { 'act-now': 'Act now', high: 'High priority', watch: 'Watch' };
 
     <AdvisoryFlow eli5={entry.data.eli5} flow={entry.data.flow} />
 
-    <div class="prose">
+    <Reading headings={headings} sources>
       <Content />
-    </div>
 
-    <aside class="source-box">
+    <aside class="source-box" slot="references" id="references">
       <h2>Authoritative and supporting sources</h2>
       <p>Open the vendor advisory before making a production change.</p>
       <ul>
@@ -65,9 +69,10 @@ const labels = { 'act-now': 'Act now', high: 'High priority', watch: 'Watch' };
         ))}
       </ul>
     </aside>
+    </Reading>
   </article>
 </BaseLayout>
 
 <style>
-  .advisory-header { position: relative; }
+  .advisory-kicker :global(.save){margin-left:auto}
 </style>

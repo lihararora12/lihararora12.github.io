@@ -29,7 +29,7 @@ flow:
 sourceLinks:
   - label: "Vendor security bulletin"
     url: "https://vendor.example/advisory"
-  - label: "NVD — CVE-YYYY-NNNN"
+  - label: "NVD · CVE-YYYY-NNNN"
     url: "https://nvd.nist.gov/vuln/detail/CVE-YYYY-NNNN"
   - label: "CISA Known Exploited Vulnerabilities catalog"
     url: "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"

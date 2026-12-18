@@ -21,16 +21,16 @@ When finding a plausible defect was expensive, discovery quality constrained the
 
 The new constraint is **decision throughput**: how many findings an organization can turn into sound, accountable risk decisions.
 
-A queue containing ten times as many findings is not ten times as secure. If ownership, context, and verification remain unchanged, it may only be ten times as noisy—with a much nicer executive chart.
+A queue containing ten times as many findings is not ten times as secure. If ownership, context, and verification remain unchanged, it may only be ten times as noisy, with a much nicer executive chart.
 
 This is why the useful unit of vulnerability management is not the finding. It is the completed decision loop:
 
-1. **Observe** — identify a potential weakness and the affected assets.
-2. **Contextualize** — establish exposure, reachability, controls, and business consequence.
-3. **Decide** — remediate, mitigate, accept, investigate, or invalidate.
-4. **Act** — make the change with a named owner and a bounded deadline.
-5. **Verify** — prove the exposure changed and check for unintended effects.
-6. **Learn** — improve the control, product, or process that allowed the weakness to recur.
+1. **Observe.** Identify a potential weakness and the affected assets.
+2. **Contextualize.** Establish exposure, reachability, controls, and business consequence.
+3. **Decide.** Remediate, mitigate, accept, investigate, or invalidate.
+4. **Act.** Make the change with a named owner and a bounded deadline.
+5. **Verify.** Prove the exposure changed and check for unintended effects.
+6. **Learn.** Improve the control, product, or process that allowed the weakness to recur.
 
 An agent can assist at every step. It should not silently collapse those steps into “scanner says critical; patch merged.”
 
@@ -38,7 +38,7 @@ An agent can assist at every step. It should not silently collapse those steps i
 
 ### 1. Make context machine-readable
 
-An agent cannot prioritize what the organization has never described. Asset ownership, internet exposure, data sensitivity, runtime reachability, compensating controls, and deployment state should be queryable facts—not facts scattered across chat threads and individual memory.
+An agent cannot prioritize what the organization has never described. Asset ownership, internet exposure, data sensitivity, runtime reachability, compensating controls, and deployment state should be queryable facts, not facts scattered across chat threads and individual memory.
 
 The best AI vulnerability-management project may therefore look suspiciously like an asset-data project.
 
@@ -67,7 +67,7 @@ Autonomy should follow reversibility and blast radius. An agent can safely enric
 
 Closing a ticket is an administrative event. Closing an exposure is a technical claim.
 
-The system should retain evidence that the vulnerable version is gone, the path is no longer reachable, the control is active, or the asset has been removed. For agent-generated patches, that evidence should include tests tied to the original failure mode—not merely a successful build.
+The system should retain evidence that the vulnerable version is gone, the path is no longer reachable, the control is active, or the asset has been removed. For agent-generated patches, that evidence should include tests tied to the original failure mode, not merely a successful build.
 
 ## Measure the loop, not the pile
 
@@ -81,4 +81,4 @@ Finding counts and mean time to remediation remain useful operational signals, b
 
 AI will make vulnerability discovery abundant. The organizations that benefit will not be the ones with the largest queues or the most autonomous demos. They will be the ones that turn machine speed into better context, tighter decisions, safer execution, and credible closure.
 
-Finding is getting cheaper. Judgment still has a cost—and that is where the work is.
+Finding is getting cheaper. Judgment still has a cost, and that is where the work is.

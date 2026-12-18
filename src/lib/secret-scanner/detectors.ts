@@ -1,5 +1,5 @@
 /**
- * Secret Detection Engine — 50+ Service Detectors
+ * Secret Detection Engine (50+ Service Detectors)
  * Regex patterns sourced from TruffleHog detectors and industry standards.
  */
 

@@ -1,0 +1,17 @@
+---
+import Icon from './Icon.astro';
+interface Props { url: string; identifier: string; }
+const {url,identifier}=Astro.props;
+---
+<button type="button" class="save" data-save={url} aria-label={'Save '+identifier} aria-pressed="false">
+  <Icon name="bookmark" size={19}/>
+</button>
+<script>
+  import './bookmarks';
+</script>
+<style>
+  .save{display:grid;place-items:center;width:40px;height:40px;border-radius:7px;color:var(--muted)}
+  .save:hover{background:var(--raised);color:var(--accent)}
+  .save[aria-pressed=true]{color:var(--accent)}
+  .save[aria-pressed=true] :global(svg){fill:currentColor}
+</style>

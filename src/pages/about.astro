@@ -3,7 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
 <BaseLayout
-  title="About — vuln.management"
+  title="About | vuln.management"
   description="Why vuln.management exists and how its independent vulnerability management writing is produced."
 >
   <section class="section shell about-grid">
@@ -33,18 +33,3 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     </aside>
   </section>
 </BaseLayout>
-
-<style>
-  .about-grid { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: clamp(3rem, 9vw, 9rem); }
-  .about-copy { max-width: 46rem; font-family: var(--serif); font-size: 1.18rem; line-height: 1.75; }
-  .about-copy h1, .about-copy h2 { margin: 3rem 0 0.8rem; font-family: var(--sans); font-size: 1.8rem; letter-spacing: -0.04em; }
-  .about-copy h1:first-child { margin-top: 0; }
-  .about-aside { display: grid; align-content: start; gap: 2rem; }
-  .about-aside div { padding-top: 0.8rem; border-top: 1px solid var(--line-strong); }
-  .about-aside span { color: var(--signal-dark); font: 750 0.68rem var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
-  .about-aside p { color: var(--muted); font-size: 0.9rem; }
-
-  @media (max-width: 750px) {
-    .about-grid { grid-template-columns: 1fr; }
-  }
-</style>

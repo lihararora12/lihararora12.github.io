@@ -1,0 +1,117 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { watchTopics } from './briefing';
+import Icon from './Icon.astro';
+
+interface Props { advisories: CollectionEntry<'advisories'>[] }
+const counts = new Map<string, number>();
+for (const { data } of Astro.props.advisories) {
+  for (const topic of watchTopics(data)) counts.set(topic, (counts.get(topic) ?? 0) + 1);
+}
+const topics = [...counts].sort(([a, n], [b, m]) => m - n || a.localeCompare(b));
+---
+<div class="watchbar" hidden>
+  <button type="button" data-watch-toggle hidden aria-pressed="false">
+    <Icon name="star" size={17}/> My watchlist <b></b>
+  </button>
+  <span class="following"></span>
+  <button type="button" data-watch-edit aria-haspopup="dialog">
+    <Icon name="star" size={17}/><span>Follow vendors &amp; platforms</span>
+  </button>
+  <span class="watch-warning" role="status" hidden>Storage unavailable. Changes last until you leave this page.</span>
+</div>
+<dialog class="watch-dialog" aria-labelledby="watch-title" data-topics={JSON.stringify(topics)}>
+  <div class="watch-head">
+    <button type="button" data-dismiss aria-label="Close watchlist"><Icon name="close" /></button>
+    <h2 id="watch-title">My watchlist</h2>
+    <p>See advisories that match any topic you follow. Your choices stay in this browser.</p>
+    <label>
+      <Icon name="search" size={17}/>
+      <input type="search" placeholder="Search topics…" aria-label="Find a vendor, platform or product" autocomplete="off" spellcheck="false" />
+    </label>
+    <div class="watch-groups" role="group" aria-label="Topic type">
+      {['All','Vendors','Platforms','Products'].map((name, index) => (
+        <button type="button" data-kind={index ? name.slice(0,-1) : ''} aria-pressed={index === 0 ? 'true' : 'false'}>{name}</button>
+      ))}
+    </div>
+    <div class="picks" aria-label="Selected topics"></div>
+  </div>
+  <div class="choices">
+    <div data-options></div>
+    <p data-no-topic hidden>No matching topics. Try another name or category.</p>
+    <button type="button" data-next hidden>Show more topics</button>
+  </div>
+  <div class="watch-actions">
+    <button type="button" data-reset>Clear all</button>
+    <span role="status" data-total></span>
+    <button type="button" data-apply>Save watchlist</button>
+  </div>
+</dialog>
+<style>
+  .watchbar,.watchbar button,.watch-actions,.watch-head label,.watch-groups,.picks {
+    display:flex;align-items:center;gap:8px;
+  }
+  .watchbar {
+    flex-wrap:wrap;font-size:.875rem;color:var(--soft);margin:13px 0 8px;
+  }
+  .watchbar button {color:var(--link);font-weight:550;min-height:36px;}
+  .watchbar button:hover {color:var(--text)}
+  .watchbar [data-watch-toggle] {
+    padding:6px 11px;border:1px solid var(--edge);border-radius:24px;color:var(--muted);
+  }
+  .watchbar b {font:500 .77rem var(--mono)}
+  .watchbar [aria-pressed=true] {color:var(--accent);background:var(--tint);border-color:var(--accent)}
+  [aria-pressed=true] :global(svg) {fill:currentColor}
+  .following {flex:1;min-width:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;font-size:.82rem}
+  .following:empty {display:none}
+  .watch-warning {width:100%;color:var(--yellow)}
+  :global(body:has(.watch-dialog[open])) {overflow:hidden}
+  .watch-dialog {
+    width:min(560px,95vw);height:min(700px,90dvh);max-height:95dvh;
+    padding:0;border:1px solid var(--edge);border-radius:18px;
+    background:var(--layer);color:var(--text);box-shadow:0 25px 110px #04011780;
+    --pad:clamp(14px,4vw,26px);
+  }
+  .watch-dialog[open] {display:flex;flex-direction:column}
+  .watch-dialog::backdrop {background:#040619ac;backdrop-filter:blur(6px)}
+  .watch-head {padding:var(--pad) var(--pad) 12px;background:linear-gradient(145deg,var(--purple-bg),var(--layer) 65%)}
+  [data-dismiss] {float:right;padding:7px;color:var(--soft)}
+  .watch-head h2 {font:520 2rem/1.2 var(--display);letter-spacing:-.03em}
+  .watch-head p,[data-no-topic] {font-size:.91rem;color:var(--soft);margin:6px 0 16px}
+  .watch-head label {background:var(--base);border:1px solid var(--edge);border-radius:9px;padding:0 12px;color:var(--muted)}
+  .watch-head label:focus-within {border-color:var(--link)}
+  .watch-head input {min-width:0;flex:1;height:44px;outline:none;color:var(--text);font-size:1rem}
+  .watch-head input::placeholder {color:var(--muted);font-size:.89rem}
+  .watch-groups {margin-top:14px;gap:6px}
+  .watch-groups button {flex:1;padding:7px 2px;font-size:.83rem;color:var(--soft);border-radius:6px}
+  .watch-groups [aria-pressed=true] {background:var(--raised);color:var(--link);font-weight:600}
+  .picks:not(:empty) {flex-wrap:wrap;margin-top:12px;max-height:12dvh;overflow:auto}
+  .picks :global(button) {border-radius:20px;padding:5px 10px;background:var(--tint);color:var(--link);font-size:.8rem;overflow-wrap:anywhere}
+  .choices {flex:1;overflow:auto;overscroll-behavior:contain;padding:0 var(--pad);border-block:1px solid var(--line)}
+  .choices :global(label) {display:flex;align-items:center;gap:12px;cursor:pointer;padding:12px 2px;border-bottom:1px solid var(--line);font-size:.94rem;}
+  .choices :global(input) {accent-color:var(--accent);width:17px;height:17px;flex:none;margin:0}
+  .choices :global(label:hover), .choices :global(label:has(:checked)) {color:var(--link)}
+  .choices :global(span) {overflow-wrap:anywhere}
+  .choices :global(small) {color:var(--muted);font-size:.78rem;margin-left:auto;flex:none;}
+  [data-next] {display:block;margin:10px auto;padding:8px;color:var(--accent)}
+  .watch-actions {padding:16px var(--pad);font-size:.88rem;justify-content:space-between}
+  [data-total] {color:var(--soft);font-size:.79rem}
+  [data-reset] {padding-block:8px}
+  [data-apply] {background:var(--accent);color:var(--contrast);border-radius:24px;font-weight:650;padding:10px 17px;}
+  @media(max-width:460px){
+    .watch-groups {gap:2px}
+    .watch-groups button,.watch-actions {font-size:.79rem}
+    .choices :global(small) {font-size:.71rem}
+    [data-apply] {padding:10px}
+    .watch-head input::placeholder {font-size:.8rem}
+    .following {flex-basis:100%;order:1;font-size:.78rem;white-space:normal;overflow-wrap:anywhere}
+    .watchbar {justify-content:space-between}
+  }
+  @media(max-height:550px){
+    .watch-head {padding-block:8px}
+    .watch-head h2,.watch-head p,.picks {display:none}
+    .watch-head label {margin-right:44px}
+    .watch-groups {margin-top:6px}
+    .watch-actions {padding-block:6px}
+  }
+</style>

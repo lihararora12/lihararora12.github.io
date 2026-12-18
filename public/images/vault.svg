@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 180" fill="none">
+ <defs>
+   <radialGradient id="core" cx=".38" cy=".33" r=".68">
+     <stop stop-color="#705692"/><stop offset=".8" stop-color="#2c2457"/><stop offset="1" stop-color="#15132e"/>
+   </radialGradient>
+   <linearGradient id="metal" x2=".65" y2="1"><stop stop-color="#ffdb98"/><stop offset=".54" stop-color="#fff1cf"/><stop offset="1" stop-color="#bc8eff"/></linearGradient>
+   <path id="star" d="M0-11Q1-1 9 0Q1 1 0 11Q-1 1-9 0Q-1-1 0-11Z" fill="#ffdda3"/>
+ </defs>
+ <g transform="translate(100 90)">
+  <g stroke="#b89cfe">
+    <circle r="73" opacity=".5"/><circle r="68" stroke-dasharray="1 6.12" stroke-width="5" opacity=".62"/>
+    <ellipse transform="rotate(-31)" rx="100" ry="20"/><ellipse transform="rotate(60)" rx="79" ry="36" opacity=".5"/>
+  </g>
+  <circle r="54" fill="url(#core)" stroke="url(#metal)" stroke-width="2"/>
+  <circle r="46" stroke="#ffdda4" stroke-dasharray="54 8 7 3" opacity=".65"/>
+  <path d="M-17-6v-8a17 17 0 0 1 34 0v8" stroke="#ffe4ab" stroke-width="6"/>
+  <rect x="-25" y="-8" width="50" height="39" rx="7" fill="url(#metal)"/>
+  <path d="M-3 13a6 6 0 1 1 6 0l2 9H-5Z" fill="#201939"/>
+  <path d="M-84 56Q-68 66-16 32" stroke="#f1cbff" stroke-width="1.5"/>
+  <circle cx="-58" cy="51" r="4" fill="#cfacff"/>
+  <circle cx="53" cy="-49" r="3.5" fill="#ffeaba"/>
+  <use href="#star" x="68" y="24"/><use href="#star" x="-50" y="-43"/><use href="#star" transform="translate(12 -73) scale(.6)"/>
+ </g>
+</svg>

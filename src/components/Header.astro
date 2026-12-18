@@ -1,136 +1,60 @@
 ---
-const path = Astro.url.pathname;
+import Icon from './Icon.astro';
 const links = [
-  { href: '/advisories/', label: 'Advisories' },
-  { href: '/posts/', label: 'Posts' },
-  { href: '/memes/', label: 'Memes' },
-  { href: '/about/', label: 'About' },
-  { href: '/scanner/', label: 'Secret Scanner' },
+  ['/', 'Overview'],
+  ['/advisories/', 'Advisories'],
+  ['/posts/', 'Posts'],
+  ['/memes/', 'Memes'],
+  ['/about/', 'About'],
 ];
+const current = (href: string) => (href === '/' ? Astro.url.pathname === '/' : Astro.url.pathname.startsWith(href)) ? 'page' : undefined;
 ---
-
-<header class="zine-bar">
-  <nav class="zine-nav section-shell" aria-label="Primary navigation">
+<header class="mast">
+  <nav class="shell navigation" aria-label="Primary navigation">
     <a class="brand" href="/" aria-label="vuln.management home">
-      <img src="/images/jailbreak.svg" alt="" width="38" height="38" class="brand-mark" />
-      <span class="brand-word">vuln<em>.management</em></span>
+      <img src="/images/mark.svg" width="41" height="39" alt="" />
+      <span>vuln<b>.</b><span>management</span></span>
     </a>
-    <button class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-links">
-      Menu
+    <button id="nav-toggle" aria-label="Menu" aria-expanded="false" aria-controls="nav-links">
+      <Icon name="menu"/><Icon name="close"/>
     </button>
     <div class="nav-links" id="nav-links">
-      {links.map((link) => (
-        <a
-          href={link.href}
-          class="nav-tab"
-          aria-current={path.startsWith(link.href) ? 'page' : undefined}
-        >
-          {link.label}
-        </a>
-      ))}
+      {links.map(([href, label]) => <a href={href} aria-current={current(href)}>{label}</a>)}
+      <a class="rss" href="/rss.xml" aria-label="RSS feed" title="RSS feed"><Icon name="rss" size={18}/><span>RSS</span></a>
     </div>
+    <button id="theme" aria-label="Dark mode" aria-pressed="true" title="Toggle dark mode">
+      <Icon name="moon"/><Icon name="sun"/>
+    </button>
+    <a href="/scanner/" class="tool" aria-label="Secret Scanner" title="Secret Scanner" aria-current={current('/scanner/')}> <Icon name="scanner" size={18}/> <span><span>Secret </span>Scanner</span></a>
   </nav>
 </header>
-
 <script>
-  const navToggle = document.querySelector<HTMLButtonElement>('#nav-toggle');
-  const navLinks = document.querySelector<HTMLElement>('#nav-links');
-  navToggle?.addEventListener('click', () => {
-    const open = navToggle.getAttribute('aria-expanded') === 'true';
-    navToggle.setAttribute('aria-expanded', String(!open));
-    navLinks?.classList.toggle('open', !open);
+  const theme = document.querySelector<HTMLButtonElement>('#theme')!;
+  const root = document.documentElement;
+  theme.setAttribute('aria-pressed', String(root.dataset.theme === 'dark'));
+  theme.addEventListener('click', () => {
+    const dark = root.dataset.theme !== 'dark';
+    root.dataset.theme = dark ? 'dark' : 'light';
+    document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content = dark ? '#080b19' : '#faf7f2';
+    theme.setAttribute('aria-pressed', String(dark));
+    try { localStorage.setItem('vm-celestial-theme', root.dataset.theme); } catch {}
   });
-</script>
 
-<style>
-  .zine-bar {
-    position: sticky;
-    top: 0;
-    z-index: 100;
-    background: var(--paper);
-    border-bottom: var(--bd);
+  const toggle = document.querySelector<HTMLButtonElement>('#nav-toggle')!;
+  const links = document.querySelector('#nav-links')!;
+  function show(open: boolean) {
+    toggle.setAttribute('aria-expanded', String(open));
+    links.classList.toggle('open',open);
   }
-  .zine-nav {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    padding-block: 0.7rem;
-  }
-  .brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.6rem;
-    text-decoration: none;
-    margin-right: auto;
-    transform: rotate(-1deg);
-    transition: transform 0.18s;
-  }
-  .brand:hover { transform: rotate(1deg) scale(1.03); }
-  .brand-mark {
-    width: 38px; height: 38px;
-    filter: drop-shadow(2px 2px 0 var(--ink));
-  }
-  .brand-word {
-    font-family: var(--font-display);
-    font-size: 1.15rem;
-    color: var(--ink);
-    white-space: nowrap;
-  }
-  .brand-word em { font-style: normal; color: var(--tomato-deep); }
-
-  .nav-links { display: flex; align-items: center; gap: 0.55rem; }
-
-  .nav-tab {
-    padding: 0.5rem 0.95rem;
-    border: 2px solid transparent;
-    border-radius: 999px;
-    color: var(--ink);
-    font-family: var(--font-display);
-    font-size: 0.78rem;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
-    text-decoration: none;
-    transition: all 0.15s;
-  }
-  .nav-tab:hover {
-    background: var(--mustard-soft);
-    border-color: var(--ink);
-    transform: rotate(-1.5deg);
-    box-shadow: 2px 2px 0 var(--ink);
-  }
-  .nav-tab[aria-current='page'] {
-    background: var(--ink);
-    color: var(--paper);
-    border-color: var(--ink);
-    transform: rotate(1deg);
-  }
-
-
-  .nav-toggle {
-    display: none;
-    padding: 0.55rem 1rem;
-    border: var(--bd-thin);
-    border-radius: 999px;
-    background: var(--card);
-    color: var(--ink);
-    font-family: var(--font-display);
-    font-size: 0.72rem;
-    text-transform: uppercase;
-    cursor: pointer;
-    box-shadow: 2px 2px 0 var(--ink);
-  }
-
-  @media (max-width: 860px) {
-    .zine-nav { flex-wrap: wrap; }
-    .nav-toggle { display: block; }
-    .nav-links {
-      display: none;
-      flex-basis: 100%;
-      flex-direction: column;
-      align-items: stretch;
-      padding: 0.6rem 0 0.2rem;
+  toggle.addEventListener('click', () => show(!links.classList.contains('open')));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && links.classList.contains('open')) {
+      show(false);
+      toggle.focus();
     }
-    .nav-links.open { display: flex; }
-    .nav-tab { text-align: left; border-color: var(--line); }
-  }
-</style>
+  });
+  for (const event of ['click','focusin']) document.addEventListener(event, e => {
+    if (!(e.target as Element)?.closest('.navigation')) show(false);
+  });
+  matchMedia('(min-width: 981px)').addEventListener('change',()=>show(false));
+</script>

@@ -1,0 +1,55 @@
+---
+import Icon from './Icon.astro';
+interface Props { kind:'Vendor'|'Product'; name:string }
+const {kind,name}=Astro.props;
+---
+<button type="button" data-follow={kind+':'+name} hidden aria-label={'Follow '+kind.toLowerCase()+' '+name} aria-pressed="false">
+  <Icon name="star" size={16}/>
+</button>
+<script>
+  import { readWatchlist, saveWatchlist, storageKey } from './watchStorage';
+
+  const buttons = document.querySelectorAll<HTMLButtonElement>('[data-follow]');
+  function update() {
+    const {topics} = readWatchlist();
+    for (const button of buttons) {
+      const key = button.dataset.follow!;
+      const followed = topics.includes(key);
+      button.setAttribute('aria-pressed', String(followed));
+      button.title = (followed ? 'Unfollow ' : 'Follow ') + key.slice(key.indexOf(':') + 1);
+      button.hidden = false;
+    }
+  }
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      const prefs = readWatchlist();
+      const topics = new Set(prefs.topics);
+      const key = button.dataset.follow!;
+      if (topics.has(key)) topics.delete(key);
+      else {
+        topics.add(key);
+        prefs.home = true;
+      }
+      if (!saveWatchlist({topics:[...topics], home: prefs.home && topics.size>0})) {
+        window.alert('Enable browser storage to follow vendors and products.');
+        return;
+      }
+      update();
+    });
+  }
+  window.addEventListener('storage',event => {
+    if (!event.key || event.key === storageKey) update();
+  });
+  window.addEventListener('pageshow', update);
+  update();
+</script>
+<style>
+  button {
+    display:inline-grid;place-items:center;vertical-align:middle;
+    width:36px;height:36px;margin-block:-10px;
+    border-radius:50%;color:var(--muted);
+  }
+  button:hover {background:var(--raised);color:var(--accent)}
+  button[aria-pressed=true] {color:var(--accent)}
+  button[aria-pressed=true] :global(svg) {fill:currentColor}
+</style>

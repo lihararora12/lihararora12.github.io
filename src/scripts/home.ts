@@ -1,5 +1,5 @@
 import { all } from './data';
-import { row, groupBy, worstFirst, fullDay, dayMonth, dueHead, localToday, topicsOf, haystack, type Brief } from '../lib/brief';
+import { row, rows, groupBy, worstFirst, fullDay, dayMonth, dueHead, localToday, topicsOf, haystack, type Brief } from '../lib/brief';
 import { stack, stackOn, setStackOn, inStack, saved, onChange, paintSaves, paintTopics } from './store';
 
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
@@ -13,7 +13,7 @@ function drawDue(list: Brief[]) {
   const today = localToday();
   const ahead = list.filter((b) => b.due && b.due >= today).sort((a, b) => a.due!.localeCompare(b.due!) || worstFirst(a, b));
   const show = ahead.filter(mine);
-  due.innerHTML = [...groupBy(show, (b) => b.due!)].map(([d, l]) => `<section data-due="${d}">${dueHead(d, today)}<ol class="rows">${l.map((b) => row(b, today, 'name')).join('')}</ol></section>`).join('');
+  due.innerHTML = [...groupBy(show, (b) => b.due!)].map(([d, l]) => `<section data-due="${d}">${dueHead(d, today)}<ol class="rows">${rows(l, today, 'name')}</ol></section>`).join('');
   due.dataset.past = String(list.filter((b) => b.due && b.due < today && mine(b)).length);
   document.dispatchEvent(new Event('vm-due'));
   $('#due-count').textContent = String(ahead.length);
@@ -62,7 +62,7 @@ input.addEventListener('input', async () => {
   const found = (await all()).filter((b) => { const h = haystack(b); return words.every((w) => h.includes(w)); });
   if (input.value.trim().toLowerCase().split(/\s+/).join() !== words.join()) return;
   const rank = found.sort((a, b) => Number((b.name + b.id).toLowerCase().includes(words[0])) - Number((a.name + a.id).toLowerCase().includes(words[0])) || worstFirst(a, b));
-  hits.innerHTML = found.length ? `<ol class="rows">${rank.slice(0, 5).map((b) => row(b, undefined, 'name')).join('')}</ol><a class="link" href="/advisories/?q=${encodeURIComponent(input.value.trim())}">All ${found.length} matches</a>` : '<p>No advisories match that.</p>';
+  hits.innerHTML = found.length ? `<ol class="rows">${rows(rank.slice(0, 5), undefined, 'name')}</ol><a class="link" href="/advisories/?q=${encodeURIComponent(input.value.trim())}">All ${found.length} matches</a>` : '<p>No advisories match that.</p>';
   hits.hidden = false;
 });
 document.addEventListener('click', (e) => { if (!form.contains(e.target as Node)) hits.hidden = true; });

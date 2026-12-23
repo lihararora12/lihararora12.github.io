@@ -4,7 +4,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import Night from '../components/Night.astro';
 import Stack from '../components/Stack.astro';
 import { isPublished, newestPostsFirst, newestAdvisoriesFirst, postUrl } from '../lib/content';
-import { brief, topicsOf, row, groupBy, worstFirst, fullDay, dueHead, localToday, dayMonth } from '../lib/brief';
+import { brief, topicsOf, row, rows, groupBy, worstFirst, fullDay, dueHead, localToday, dayMonth } from '../lib/brief';
 import { DETECTORS } from '../lib/secret-scanner/detectors';
 
 const posts = (await getCollection('posts')).filter(isPublished).sort(newestPostsFirst);
@@ -52,10 +52,10 @@ const latest = days.slice(0, 3);
       <div class="due-note"><p id="due-note" role="status" hidden></p><button type="button" class="link" id="stack-off" hidden>Show everything</button></div>
       <div class="due" id="due" data-built={today} data-past={past}>
         {[...groupBy(due, (b) => b.due!)].map(([day, list]) => (
-          <section data-due={day} set:html={`${dueHead(day, today)}<ol class="rows">${list.map((b) => row(b, today, 'name')).join('')}</ol>`} />
+          <section data-due={day} set:html={`${dueHead(day, today)}<ol class="rows">${rows(list, today, 'name')}</ol>`} />
         ))}
       </div>
-      <p class="poster-foot">Dates are the remediation deadlines for flaws in CISA’s Known Exploited Vulnerabilities catalog. <a class="link" href="/advisories/?due=past">{past} more are past their date</a></p>
+      <p class="poster-foot">Dates are the remediation deadlines for flaws in CISA’s Known Exploited Vulnerabilities catalog. CISA lists a flaw once exploitation is confirmed, whatever its score, which is why a 3.5 can sit next to a 9.8. <a class="link" href="/advisories/?due=past">{past} more are past their date</a></p>
     </div>
   </section>
 

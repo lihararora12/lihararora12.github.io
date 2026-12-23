@@ -2,7 +2,7 @@
 import { getCollection, render, type CollectionEntry } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { isPublished, newestAdvisoriesFirst } from '../../lib/content';
-import { brief, row, countdown, localToday, scoreText, type Brief } from '../../lib/brief';
+import { brief, rows, countdown, localToday, scoreText, type Brief } from '../../lib/brief';
 
 export async function getStaticPaths() {
   const entries = (await getCollection('advisories')).filter(isPublished).sort(newestAdvisoriesFirst);
@@ -45,7 +45,7 @@ const ticket = [
       <aside class="ticket" aria-label="At a glance">
         {d.dueDate && <div class="ticket-due"><span>{b.due! < today ? 'Was due' : 'Patch by'}</span><b>{d.dueDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' })}</b><span data-due={b.due}>{countdown(b.due!, today)}</span></div>}
         <dl>
-          {b.score !== null && <div class="big"><dt>CVSS score</dt><dd>{scoreText(b.score)}</dd></div>}
+          {b.score !== null ? <div class="big"><dt>CVSS score</dt><dd>{scoreText(b.score)}</dd></div> : <div><dt>CVSS score</dt><dd>None published yet</dd></div>}
           <div><dt>Exploitation</dt><dd class={b.x ? 'hot' : ''}>{d.status}</dd></div>
           <div><dt>Priority</dt><dd>{labels[d.priority]}</dd></div>
           <div><dt>Weakness</dt><dd>{d.weaknesses.join(', ')}{d.cwes.length > 0 && ` (${d.cwes.join(', ')})`}</dd></div>
@@ -66,7 +66,7 @@ const ticket = [
         <section class="sources"><h2>Sources</h2><p>Open the vendor advisory before making a production change.</p><ul>{d.sourceLinks.map((s) => <li><a class="link" href={s.url} target="_blank" rel="noreferrer">{s.label}</a></li>)}</ul></section>
       </div>
     </div>
-    {related.length > 0 && <section class="shell related"><h2>Also from {d.vendor}</h2><ol class="rows" set:html={related.map((r) => row(r, today)).join('')} />{others > related.length && <a class="link" href={`/advisories/?q=${encodeURIComponent(d.vendor)}`}>All {others + 1} for {d.vendor}</a>}</section>}
+    {related.length > 0 && <section class="shell related"><h2>Also from {d.vendor}</h2><ol class="rows" set:html={rows(related, today)} />{others > related.length && <a class="link" href={`/advisories/?q=${encodeURIComponent(d.vendor)}`}>All {others + 1} for {d.vendor}</a>}</section>}
   </article>
 </BaseLayout>
 <script>

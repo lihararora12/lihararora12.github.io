@@ -50,11 +50,19 @@ export const scoreText = (s: number | null) => (s === null ? '' : s.toFixed(1));
 
 const bookmark = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 3h12v18l-6-4.6L6 21Z"/></svg>';
 /** One line of a list. `lead` swaps the headline for the product name, for the due list. */
-export function row(b: Brief, today = localToday(), lead: 'title' | 'name' = 'title') {
+export function row(b: Brief, today = localToday(), lead: 'title' | 'name' = 'title', tellApart = false) {
   const late = b.due && b.due < today;
   const flags = [b.x ? '<em>Exploited</em>' : '', b.due && lead === 'title' ? `<span${late ? ' class="late"' : ''}>${late ? 'was due' : 'due'} ${dayMonth(b.due)}</span>` : ''].join('');
-  const main = lead === 'name' ? [b.name, b.how] : [b.title, `${b.vendor}, ${b.id}${b.when ? `, ${b.when}` : ''}`];
-  return `<li class="row${b.x ? ' x' : ''}"><b class="score"${b.score === null ? ' title="No score published"' : ''}>${scoreText(b.score) || '<i>n/a</i>'}</b><a href="${b.url}"><strong>${esc(main[0])}</strong><small>${esc(main[1])}</small></a>${lead === 'title' ? `<span class="flags">${flags}</span><button type="button" class="save" data-save="${b.url}" aria-pressed="false" aria-label="Save ${esc(b.id)}">${bookmark}</button>` : ''}</li>`;
+  // Two flaws in one product can share a weakness and impact, and then the name-led line reads the same twice.
+  // rows() spots that collision and asks for the identifier to be added, so the pair can be told apart.
+  const main = lead === 'name' ? [b.name, tellApart ? [b.how, b.id].filter(Boolean).join(' · ') : b.how] : [b.title, `${b.vendor}, ${b.id}${b.when ? `, ${b.when}` : ''}`];
+  return `<li class="row${b.x ? ' x' : ''}"><b class="score"${b.score === null ? ' title="No CVSS score published yet"' : ''}>${scoreText(b.score) || '<i>no score</i>'}</b><a href="${b.url}"><strong>${esc(main[0])}</strong><small>${esc(main[1])}</small></a>${lead === 'title' ? `<span class="flags">${flags}</span><button type="button" class="save" data-save="${b.url}" aria-pressed="false" aria-label="Save ${esc(b.id)}">${bookmark}</button>` : ''}</li>`;
+}
+/** A whole list, with identifiers added only where two rows would otherwise read identically. */
+export function rows(list: Brief[], today = localToday(), lead: 'title' | 'name' = 'title') {
+  const seen = new Map<string, number>();
+  for (const b of list) { const k = lead === 'name' ? `${b.name}|${b.how}` : `${b.title}|${b.id}`; seen.set(k, (seen.get(k) ?? 0) + 1); }
+  return list.map((b) => row(b, today, lead, lead === 'name' && (seen.get(`${b.name}|${b.how}`) ?? 0) > 1)).join('');
 }
 /** Exploited first, then by score. */
 export const worstFirst = (a: Brief, b: Brief) => Number(b.x) - Number(a.x) || (b.score ?? 0) - (a.score ?? 0);

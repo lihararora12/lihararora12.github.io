@@ -1,0 +1,42 @@
+---
+// Picking what you run. The short row of vendors is on the page; the dialog holds everything else.
+interface Props { topics: [string, number][] }
+const { topics } = Astro.props;
+---
+<dialog class="stack-dialog" aria-labelledby="stack-title" data-topics={JSON.stringify(topics)}>
+  <form method="dialog"><h2 id="stack-title">What do you run?</h2><button class="btn small">Done</button></form>
+  <p>Pick vendors, platforms or products. Your choices stay in this browser.</p>
+  <input type="search" placeholder="Type a name" aria-label="Find a vendor, platform or product" autocomplete="off" spellcheck="false" />
+  <div class="stack-picked" aria-label="Chosen"></div>
+  <ul class="stack-options"></ul>
+</dialog>
+<script>
+  import { stack, onChange, clearStack } from '../scripts/store';
+  const dialog = document.querySelector<HTMLDialogElement>('.stack-dialog')!;
+  const topics: [string, number][] = JSON.parse(dialog.dataset.topics!);
+  const input = dialog.querySelector('input')!, options = dialog.querySelector('.stack-options')!, picked = dialog.querySelector('.stack-picked')!;
+  const split = (t: string) => [t.slice(0, t.indexOf(':')), t.slice(t.indexOf(':') + 1)];
+  const chip = (topic: string, count?: number) => {
+    const b = document.createElement('button'), [kind, name] = split(topic);
+    b.type = 'button'; b.dataset.topic = topic; b.className = 'pick'; b.setAttribute('aria-pressed', String(stack.has(topic)));
+    b.append(name);
+    if (count !== undefined) { const s = document.createElement('small'); s.textContent = `${kind.toLowerCase()}, ${count}`; b.append(s); }
+    return b;
+  };
+  function list() {
+    const q = input.value.trim().toLowerCase();
+    const found = topics.filter(([t]) => split(t)[1].toLowerCase().includes(q)).slice(0, 60);
+    options.replaceChildren(...found.map(([t, n]) => { const li = document.createElement('li'); li.append(chip(t, n)); return li; }));
+    if (!found.length) { const li = document.createElement('li'); li.textContent = 'No advisories mention that yet.'; options.append(li); }
+  }
+  function chosen() {
+    picked.replaceChildren(...[...stack].map((t) => chip(t)));
+    if (stack.size > 1) { const c = document.createElement('button'); c.type = 'button'; c.className = 'link'; c.textContent = 'Clear all'; c.onclick = clearStack; picked.append(c); }
+  }
+  input.addEventListener('input', list);
+  onChange(chosen);
+  document.addEventListener('click', (e) => {
+    if ((e.target as Element).closest('[data-stack-open]')) { input.value = ''; list(); chosen(); dialog.showModal(); input.focus(); }
+    if (e.target === dialog) dialog.close();
+  });
+</script>

@@ -1,13 +1,10 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
-
-<BaseLayout title="404 · Finding not found | vuln.management" description="This exposure could not be reproduced.">
-  <section class="not-found shell">
-    <p class="eyebrow">HTTP 404 · Inconclusive</p>
-    <span class="stamp-404">Filed under: missing</span>
-    <h1>Finding <span class="hl">not found.</span></h1>
+<BaseLayout title="Finding not found | vuln.management" description="This exposure could not be reproduced.">
+  <section class="shell page lost">
+    <h1>Finding not found.</h1>
     <p class="lede">We could not reproduce the requested page. It may have been remediated, moved, or accepted without sufficient documentation.</p>
-    <div><a class="button" href="/">Return home</a><a class="button secondary" href="/memes/">Try a meme instead</a></div>
+    <p class="actions"><a class="btn solid" href="/">See what’s due</a><a class="btn" href="/memes/">Try a meme instead</a></p>
   </section>
 </BaseLayout>

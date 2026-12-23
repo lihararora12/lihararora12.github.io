@@ -7,74 +7,21 @@ import SecretScanner from '../../components/SecretScanner.astro';
   title="Secret scanner | vuln.management"
   description="Scan source code and configuration for exposed credentials entirely inside your browser, with contextual risk and remediation guidance."
 >
-  <section class="scanner-hero shell">
-    <div>
-      <p class="eyebrow">Local security tool</p>
-      <h1 class="page-title">Verify and triage secrets</h1>
-    </div>
-    <aside class="scanner-proof" aria-label="Scanner privacy model">
-      <span>PRIVACY_MODEL</span>
-      <strong>Browser only</strong>
-      <p>No network requests. No analytics. No live credential validation. No source retention.</p>
-    </aside>
-  </section>
+  <header class="shell page-head scanner-head">
+    <h1>Find the secrets before someone else does.</h1>
+    <p class="lede">Paste code, a config or a log. It is checked in this browser: no upload, no analytics, no live credential checks, nothing kept.</p>
+  </header>
 
   <section class="scanner-workspace shell">
     <SecretScanner />
   </section>
 
-  <section class="how-it-works shell" aria-labelledby="how-heading">
-    <div class="section-head">
-      <div><p class="eyebrow">How to use the result</p><h2 id="how-heading">Detection is the start of the decision.</h2></div>
-    </div>
-    <div class="steps">
-      <article><span>01</span><h3>Confirm the context</h3><p>Check the source, variable name, environment clues, and redacted neighboring lines.</p></article>
-      <article><span>02</span><h3>Rotate before investigating</h3><p>If the value may be real, revoke or rotate it first. Do not paste it into another validation service.</p></article>
-      <article><span>03</span><h3>Fix the storage path</h3><p>Move the replacement to protected secret storage and remove the exposed value from history.</p></article>
-    </div>
+  <section class="shell after-scan" aria-labelledby="how-heading">
+    <h2 id="how-heading">Detection is the start of the decision.</h2>
+    <ol class="route" style="--stops:3">
+      <li><strong>Confirm the context</strong><p>Check the source, variable name, environment clues, and redacted neighboring lines.</p></li>
+      <li><strong>Rotate before investigating</strong><p>If the value may be real, revoke or rotate it first. Do not paste it into another validation service.</p></li>
+      <li><strong>Fix the storage path</strong><p>Move the replacement to protected secret storage and remove the exposed value from history.</p></li>
+    </ol>
   </section>
 </BaseLayout>
-<style>
-  .scanner-hero {
-    padding-block: 48px 36px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 32px;
-  }
-  .scanner-hero h1 {
-    font-size: clamp(2.4rem, 4vw, 3.7rem);
-  }
-  .scanner-proof {
-    max-width: 340px;
-    padding-left: 24px;
-    border-left: 1px solid var(--line);
-  }
-  .scanner-proof span {
-    color: var(--green);
-  }
-  .scanner-proof strong {
-    display: block;
-    margin: 4px 0;
-    font-size: 1.1rem;
-    font-weight: 550;
-  }
-  .scanner-proof p {
-    color: var(--soft);
-    font-size: 0.89rem;
-  }
-  .steps h3 {
-    margin: 10px 0;
-  }
-  @media (max-width: 810px) {
-    .scanner-hero {
-      display: grid;
-      gap: 19px;
-      padding-block: 32px 26px;
-    }
-    .scanner-proof {
-      max-width: none;
-      padding-left: 16px;
-    }
-  }
-</style>

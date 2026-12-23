@@ -13,13 +13,12 @@ import Firmament from '../components/Firmament.astro';
     <div class="shell">
       <Firmament />
       <div class="mission">
-        <p class="eyebrow">About vuln.management</p>
-        <h1>Security is all<br /> about <em>context.</em></h1>
+        <h1>Security is all about context.</h1>
       </div>
     </div>
   </header>
-  <section class="section shell about-grid">
-    <div class="about-copy">
+  <section class="shell about-grid">
+    <div class="prose">
       <h2>Why this exists</h2>
       <p>
         Vulnerability management is often reduced to scanners, scores, patch deadlines, and a dashboard that is somehow always amber. The actual discipline is broader: asset knowledge, technical evidence, business context, ownership, safe change, verification, and learning.
@@ -34,76 +33,15 @@ import Firmament from '../components/Firmament.astro';
     </div>
     <aside class="about-aside">
       <div>
-        <span>Topics</span>
+        <h2>Topics</h2>
         <p>Vulnerability management<br />AI and security agents<br />Exposure and prioritization<br />Remediation systems<br />Advisory operations</p>
       </div>
       <div>
-        <span>Publishing model</span>
+        <h2>Publishing model</h2>
         <p>Independent<br />Static site<br />No advertising<br />No behavioral tracking</p>
       </div>
-      <a class="button" href="mailto:contact@vuln.management">Contact the editor</a>
+      <a class="btn solid" href="mailto:contact@vuln.management">Contact the editor</a>
     </aside>
   </section>
 </BaseLayout>
 
-<style>
-  @font-face {
-    font-family: Newsreader;
-    src: url('/fonts/newsreader-latin-standard-normal.woff2') format('woff2');
-    font-weight: 200 800;
-    font-display: swap;
-  }
-  @font-face {
-    font-family: Newsreader;
-    src: url('/fonts/newsreader-latin-standard-italic.woff2') format('woff2');
-    font-weight: 200 800;
-    font-style: italic;
-    font-display: swap;
-  }
-  .about-hero {
-    isolation: isolate;
-    overflow: clip;
-    background: #060916;
-    border-bottom: 1px solid var(--line);
-    color: #fffaf2;
-  }
-  .about-hero .shell {
-    position: relative;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-items: center;
-    min-height: min(34vw, 550px);
-  }
-  .mission {
-    position: relative;
-    padding-block: 36px;
-  }
-  .mission .eyebrow {
-    margin-bottom: 28px;
-    color: #ffda99;
-  }
-  .mission h1 {
-    font: 460 min(6.45vw, 94px)/.98 Newsreader, Georgia, serif;
-    letter-spacing: -.045em;
-  }
-  .mission em {
-    color: #ffda99;
-    font-weight: 405;
-  }
-  .about-copy h2:first-child {
-    margin-top: 0;
-  }
-  @media (max-width: 700px) {
-    .mission {
-      text-align: center;
-      padding: 10px 0 28px;
-    }
-    .mission .eyebrow {
-      justify-content: center;
-      margin-bottom: 18px;
-    }
-    .mission h1 {
-      font-size: min(13.2vw, 74px);
-    }
-  }
-</style>

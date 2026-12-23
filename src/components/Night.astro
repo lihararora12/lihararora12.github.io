@@ -1,0 +1,16 @@
+---
+// The night side of the home page. Every deadline in the list below orbits the black hole; the closer in, the sooner it is due.
+// It repeats what the list says, so it is hidden from screen readers and out of the tab order.
+import Firmament from './Firmament.astro';
+const { past } = Astro.props as { past: number };
+---
+<div class="night" id="night">
+  <Firmament lazy>
+    <canvas class="orbits"></canvas>
+    <a class="swallowed" href="/advisories/?due=past" tabindex="-1"><b>{past}</b><span>missed</span></a>
+    <a class="orb" tabindex="-1" hidden><span></span></a>
+  </Firmament>
+</div>
+<script>
+  import '../scripts/orbits';
+</script>

@@ -1,4 +1,6 @@
 ---
+// `lazy` keeps the images from loading until the sky is actually shown.
+const { lazy = false } = Astro.props as { lazy?: boolean };
 const stars = [
   [48.44, 27.46], [58.56, 18.95], [42.64, 89.1], [81, 87.72],
   [95.26, 61.27], [94.34, 9.06], [68.3, 9.52], [58.92, 84.73],
@@ -6,13 +8,14 @@ const stars = [
 ];
 ---
 <div class="sky" aria-hidden="true">
-  <img class="still" src="/images/eclipse.webp" width="2500" height="1000" alt="" fetchpriority="high" />
+  <img class="still" src="/images/eclipse.webp" width="2500" height="1000" alt="" loading={lazy ? 'lazy' : 'eager'} fetchpriority={lazy ? 'auto' : 'high'} />
   <img class="dust" width="2500" height="1000" alt="" />
   <canvas width="900" height="600"></canvas>
   {stars.map(([x,y],i) => (
     <i style={`left:${x}%;top:${y}%;animation-delay:-${i*1.7}s;animation-duration:${3+i%4}s`}></i>
   ))}
   <span class="meteor"></span><span class="meteor second"></span>
+  <slot />
 </div>
 <button class="motion" type="button" hidden title="Pause sky" aria-label="Pause sky">
   <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
@@ -48,7 +51,12 @@ const stars = [
       draw?.(elapsed);
     }
   }
+  // A device that keeps missing frames gets a still black hole; everything else on the page carries on.
+  let slow = 0;
+  let tired = false;
   function animate(now: number) {
+    if (last) slow = now - last > 90 ? slow + 1 : Math.max(0, slow - 1);
+    if (slow > 24) { tired = true; frame = last = 0; return; }
     if (!last || now - last >= 1000 / 30 - 1) {
       if (last) elapsed += Math.min(100, now - last) / 1000;
       last = now;
@@ -75,7 +83,7 @@ const stars = [
         if (sky.classList.contains('running')) syncMotion();
       }).catch(() => { /* Retain the still and CSS stars. */ });
     }
-    if (!dust.naturalWidth || frame) return;
+    if (!dust.naturalWidth || frame || tired) return;
     draw ??= createHorizon(canvas);
     if (!draw) return;
     size();

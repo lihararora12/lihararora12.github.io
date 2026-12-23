@@ -32,6 +32,16 @@ Posts live in `src/content/posts/`. Advisories live in `src/content/advisories/`
 
 Advisories are editorial summaries. Link the vendor bulletin and a canonical CVE or GHSA source, distinguish source facts from interpretation, and never guess affected or fixed versions. Each advisory includes a concise ELI5 explanation, a three-to-five-step visual attack flow, and controlled taxonomy fields for technology, weakness, impact, evidence, and action. Those fields power the static Advisory Explorer and its shareable URL filters. The vendor remains authoritative.
 
+## How the pages are put together
+
+- `src/lib/brief.ts` turns an advisory into the compact record behind every list, and draws the row. The same function runs at build time and in the browser.
+- `src/lib/taxonomy.ts` sorts the free-text technology and weakness tags into a dozen broad groups for the explorer, and reads the CVSS score out of `evidence`. A new tag needs no change unless it fits none of the groups.
+- `src/lib/map.ts` draws the attack map at `/map/`. `journeyOf` in `taxonomy.ts` gives each advisory one route from its first matching technology, weakness and impact, so list the main one first. Shared links use `from`, `by`, `to` and `x=1`.
+- The due list on the home page is every advisory with a `dueDate` still ahead of the reader's own date, so set `dueDate` whenever CISA lists a flaw.
+- In dark mode the home page becomes the night scene: `src/components/Night.astro` puts the black hole from About behind the headline, and `src/scripts/orbits.ts` reads the due list on the page and sets each flaw orbiting at a distance set by its days left. Nothing in it needs editing when advisories change.
+- `src/styles/site.css` holds the whole design. Yellow marks what is due, white what is new, and red is kept for known exploitation.
+- Explorer links accept `q`, `x=1`, `due=ahead|past`, `score`, `area`, `weakness-type`, `saved=1`, `watch=1` and `sort=score|due`. Links from the earlier explorer (`technology`, `weakness`, `impact`, `evidence`, `action`, `priority`) still work.
+
 The existing meme images are served from `public/images/photos/`. Additions should follow the current `memes-N.jpg` naming convention and the count in `src/pages/memes/index.astro` should be updated.
 
 ## GitHub Pages

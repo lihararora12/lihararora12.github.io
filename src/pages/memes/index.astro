@@ -1,5 +1,4 @@
 ---
-import Icon from '../../components/Icon.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 
 const memes = Array.from({ length: 39 }, (_, index) => ({
@@ -12,27 +11,23 @@ const memes = Array.from({ length: 39 }, (_, index) => ({
   title="Cybersecurity memes | vuln.management"
   description="The original vuln.management cybersecurity meme archive. Thirty-nine artifacts and counting."
 >
-  <section class="section shell" aria-labelledby="archive-heading">
-    <div class="section-head">
-      <h1 id="archive-heading">Archive</h1>
-      <div class="archive-actions">
-        <span class="tag">39 artifacts</span>
-        <button class="button secondary" id="randomize" type="button"><Icon name="shuffle" size={17} /> Random meme</button>
-      </div>
+  <section class="shell page" aria-labelledby="archive-heading">
+    <div class="page-head">
+      <div><h1 id="archive-heading">Memes</h1><p class="lede">39 artifacts of security culture, preserved for future auditors.</p></div>
+      <button class="btn solid" id="randomize" type="button">Random meme</button>
     </div>
 
     <div class="meme-grid">
       {memes.map((meme) => (
         <button class="meme-card" type="button" data-src={meme.src} data-index={meme.index} aria-label={`Open cybersecurity meme ${meme.index}`}>
           <img src={meme.src} alt={`Cybersecurity meme ${meme.index}`} loading="lazy" />
-          <span>Artifact {String(meme.index).padStart(2, '0')}</span>
         </button>
       ))}
     </div>
   </section>
 
   <dialog class="meme-dialog" id="meme-dialog" aria-label="Expanded meme">
-    <button class="dialog-close" id="dialog-close" type="button" aria-label="Close expanded meme">Close ×</button>
+    <button class="btn small" id="dialog-close" type="button" aria-label="Close expanded meme">Close</button>
     <img id="dialog-image" src="" alt="Expanded cybersecurity meme" />
     <p id="dialog-label"></p>
   </dialog>
@@ -46,7 +41,7 @@ const memes = Array.from({ length: 39 }, (_, index) => ({
 
   const openMeme = (index: number, src = `/images/photos/memes-${index}.jpg`) => {
     if (dialogImage) dialogImage.src = src;
-    if (dialogLabel) dialogLabel.textContent = `Artifact ${String(index).padStart(2, '0')} / ${total}`;
+    if (dialogLabel) dialogLabel.textContent = `${index} of ${total}`;
     dialog?.showModal();
   };
 

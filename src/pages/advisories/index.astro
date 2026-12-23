@@ -1,25 +1,53 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import AdvisoryExplorer from '../../components/AdvisoryExplorer.astro';
+import Stack from '../../components/Stack.astro';
 import { isPublished, newestAdvisoriesFirst } from '../../lib/content';
+import { AREAS, FAMILIES } from '../../lib/taxonomy';
+import { brief, topicsOf, row, groupBy, fullDay, localToday, worstFirst } from '../../lib/brief';
 
-const advisories = (await getCollection('advisories')).filter(isPublished).sort(newestAdvisoriesFirst);
+const all = (await getCollection('advisories')).filter(isPublished).sort(newestAdvisoriesFirst).map(brief).sort((a, b) => b.day.localeCompare(a.day) || worstFirst(a, b));
+const today = localToday();
+const counts = new Map<string, number>();
+for (const b of all) for (const t of topicsOf(b)) counts.set(t, (counts.get(t) ?? 0) + 1);
+const topics = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+const count = (key: 'areas' | 'families', k: string) => all.filter((b) => b[key].includes(k)).length;
+const by = (rules: typeof AREAS, key: 'areas' | 'families') => rules.map((r) => ({ ...r, n: count(key, r.key) })).sort((a, b) => b.n - a.n);
 ---
-
-<BaseLayout
-  title="Security advisories | vuln.management"
-  description="Concise, source-linked security advisories focused on what vulnerability managers need to decide and do next."
->
-  <section class="section shell" aria-label="Security advisory explorer">
-    <AdvisoryExplorer advisories={advisories} />
-    <div class="disclaimer">
-      Independent summaries. Verify affected versions and fixes with the linked vendor guidance.
+<BaseLayout title="Security advisories | vuln.management" description="Concise, source-linked security advisories focused on what vulnerability managers need to decide and do next.">
+  <div class="shell explorer" data-explorer>
+    <header>
+      <h1>Advisories</h1>
+      <form class="search" role="search"><input type="search" name="q" placeholder="CVE, vendor or product" aria-label="Search advisories" autocomplete="off" spellcheck="false" /></form>
+    </header>
+    <details class="filters" open>
+      <summary>Filters</summary>
+      <fieldset><legend>Urgency</legend>
+        <button type="button" data-f="x" data-v="1" aria-pressed="false">Known exploited <small>{all.filter((b) => b.x).length}</small></button>
+        <button type="button" data-f="due" data-v="ahead" aria-pressed="false">Deadline ahead <small>{all.filter((b) => b.due && b.due >= today).length}</small></button>
+        <button type="button" data-f="due" data-v="past" aria-pressed="false">Past its deadline <small>{all.filter((b) => b.due && b.due < today).length}</small></button>
+        <button type="button" data-f="score" data-v="9.8" aria-pressed="false">Scored 9.8 or higher <small>{all.filter((b) => (b.score ?? 0) >= 9.8).length}</small></button>
+      </fieldset>
+      <fieldset><legend>Yours</legend>
+        <button type="button" data-f="watch" data-v="1" aria-pressed="false">What I run <small id="stack-count"></small></button>
+        <button type="button" data-f="saved" data-v="1" aria-pressed="false">Saved <small id="saved-count"></small></button>
+        <button type="button" class="link" data-stack-open>Choose what I run</button>
+      </fieldset>
+      <fieldset><legend>Runs on</legend>{by(AREAS, 'areas').map((r) => <button type="button" data-f="area" data-v={r.key} aria-pressed="false">{r.label} <small>{r.n}</small></button>)}</fieldset>
+      <fieldset><legend>Weakness</legend>{by(FAMILIES, 'families').map((r) => <button type="button" data-f="weakness-type" data-v={r.key} aria-pressed="false">{r.label} <small>{r.n}</small></button>)}</fieldset>
+    </details>
+    <div class="results">
+      <div class="results-head">
+        <p role="status"><b id="count">{all.length}</b> <span id="count-of">advisories</span> <button type="button" class="link" id="clear" hidden>Clear filters</button></p>
+        <label>Sort by <select id="sort"><option value="new">Newest</option><option value="score">Highest score</option><option value="due">Deadline</option></select></label>
+      </div>
+      <div id="list">{[...groupBy(all, (b) => b.day)].map(([day, list]) => <section><h2 class="day">{fullDay(day)}</h2><ol class="rows" set:html={list.map((b) => row(b, today)).join('')} /></section>)}</div>
+      <button type="button" class="btn" id="more" hidden>Show more</button>
+      <p class="fine">Independent summaries. Check affected versions and fixes against the linked vendor guidance.</p>
     </div>
-  </section>
+  </div>
+  <Stack topics={topics} />
 </BaseLayout>
-
-<style>
-  .disclaimer { margin-top: 2rem; padding: 1rem 1.2rem; border-left: 3px solid var(--accent); color: var(--muted); font-size: 0.82rem; }
-
-</style>
+<script>
+  import '../../scripts/explorer';
+</script>

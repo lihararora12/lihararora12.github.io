@@ -1,78 +1,83 @@
 ---
 import { getCollection, render, type CollectionEntry } from 'astro:content';
-import Reading from '../../components/Reading.astro';
-import Follow from '../../components/Follow.astro';
-import Bookmark from '../../components/Bookmark.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import AdvisoryFlow from '../../components/AdvisoryFlow.astro';
-import { isPublished } from '../../lib/content';
+import { isPublished, newestAdvisoriesFirst } from '../../lib/content';
+import { brief, row, countdown, localToday, scoreText, type Brief } from '../../lib/brief';
 
 export async function getStaticPaths() {
-  const entries = (await getCollection('advisories')).filter(isPublished);
-  return entries.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+  const entries = (await getCollection('advisories')).filter(isPublished).sort(newestAdvisoriesFirst);
+  const all = entries.map(brief);
+  const trips = new Map<string, number>(); for (const b of all) if (b.trip) trips.set(b.trip, (trips.get(b.trip) ?? 0) + 1);
+  return entries.map((entry, i) => ({ params: { slug: entry.id }, props: { entry, b: all[i], related: all.filter((r) => r.vendor === entry.data.vendor && r.url !== all[i].url).slice(0, 5), others: all.filter((r) => r.vendor === entry.data.vendor).length - 1, alike: trips.get(all[i].trip ?? '') ?? 0 } }));
 }
-
-interface Props {
-  entry: CollectionEntry<'advisories'>;
-}
-
-const { entry } = Astro.props;
-const { Content, headings } = await render(entry);
-const published = entry.data.advisoryDateLabel ?? entry.data.advisoryDate.toLocaleDateString('en-US', {
-  month: 'long',
-  day: 'numeric',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
-const due = entry.data.dueDate?.toLocaleDateString('en-US', {
-  month: 'short',
-  day: 'numeric',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
+interface Props { entry: CollectionEntry<'advisories'>; b: Brief; related: Brief[]; others: number; alike: number }
+const { entry, b, related, others, alike } = Astro.props;
+const d = entry.data;
+const { Content } = await render(entry);
+const long = (x: Date) => x.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const published = d.advisoryDateLabel ?? long(d.advisoryDate);
 const labels = { 'act-now': 'Act now', high: 'High priority', watch: 'Watch' };
+const today = localToday();
+const trip = b.trip?.split(' ');
+
+// The ticket follows the site's own playbook: claim, evidence, consequence, priority drivers, action, closure test.
+const steps = entry.body?.match(/## What to do\s+([\s\S]*?)(?=\n## |$)/)?.[1].trim() ?? '';
+const ticket = [
+  `# ${d.identifier}: ${d.title}`, `## The claim\n${d.summary}\n\nIn our environment: [asset, deployed version, exposure]`,
+  `## The evidence\n${d.evidence.map((e) => `- ${e}`).join('\n')}\n- Observed here: [version, endpoint, how and when it was checked]`,
+  `## The consequence\n${d.impacts.join(', ')}\n\nHere, that means: [data, privilege, availability]`,
+  `## Why now\n${[b.x && '- Known to be exploited', d.dueDate && `- Deadline: ${long(d.dueDate)}`, b.score !== null && `- CVSS ${scoreText(b.score)}`, `- Editorial priority: ${labels[d.priority]}`].filter(Boolean).join('\n')}`,
+  `## The action\n${steps || d.actions.map((a) => `- ${a}`).join('\n')}\n\nOwner: [name]`,
+  `## The closure test\n[How we will prove the exposure is gone]`,
+  `## Sources\n${d.sourceLinks.map((s) => `- ${s.label}: ${s.url}`).join('\n')}\n- Summary: ${new URL(b.url, Astro.site)}`,
+].join('\n\n');
 ---
-
-<BaseLayout title={`${entry.data.identifier}: ${entry.data.vendor} ${entry.data.product} | vuln.management`} description={entry.data.summary} article={true}>
-  <article class="article-shell">
-    <a class="return" href="/advisories/">← Advisories</a>
-    <header class="article-header advisory-header">
-      <div class="advisory-kicker">
-        <span class:list={['priority', entry.data.priority]}>{labels[entry.data.priority]}</span>
-        <span>{entry.data.status}</span>
-        <Bookmark url={Astro.url.pathname} identifier={entry.data.identifier}/>
+<BaseLayout title={`${d.identifier}: ${b.name} | vuln.management`} description={d.summary} article={true}>
+  <article class="advisory">
+    <header class:list={['advisory-head', { urgent: b.x }]}>
+      <div class="shell">
+        <p class="crumb"><a class="link" href="/advisories/">Advisories</a> <span>{b.name}</span></p>
+        <h1>{d.title}</h1>
+        <p class="lede">{d.summary}</p>
       </div>
-      <p class="eyebrow">Advisory · {entry.data.identifier}</p>
-      <h1>{entry.data.title}</h1>
-      <p class="article-deck">{entry.data.summary}</p>
-      <div class="article-meta"><span>Advisory published {published}</span><span>Independent summary</span></div>
-
-      <dl class="advisory-facts">
-        <div class="fact"><dt>Vendor <Follow kind="Vendor" name={entry.data.vendor} /></dt><dd>{entry.data.vendor}</dd></div>
-        <div class="fact"><dt>Product <Follow kind="Product" name={entry.data.product} /></dt><dd>{entry.data.product}</dd></div>
-        <div class="fact"><dt>Identifier / CWE</dt><dd>{entry.data.identifier}{entry.data.cwes.length > 0 && <><br />{entry.data.cwes.join(', ')}</>}</dd></div>
-        <div class="fact"><dt>Action timing</dt><dd>{due ?? 'Immediate'}</dd></div>
-      </dl>
     </header>
-
-    <AdvisoryFlow eli5={entry.data.eli5} flow={entry.data.flow} />
-
-    <Reading headings={headings} sources>
-      <Content />
-
-    <aside class="source-box" slot="references" id="references">
-      <h2>Authoritative and supporting sources</h2>
-      <p>Open the vendor advisory before making a production change.</p>
-      <ul>
-        {entry.data.sourceLinks.map((source) => (
-          <li><a href={source.url} target="_blank" rel="noreferrer">{source.label}</a></li>
-        ))}
-      </ul>
-    </aside>
-    </Reading>
+    <div class="shell advisory-body">
+      <aside class="ticket" aria-label="At a glance">
+        {d.dueDate && <div class="ticket-due"><span>{b.due! < today ? 'Was due' : 'Patch by'}</span><b>{d.dueDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' })}</b><span data-due={b.due}>{countdown(b.due!, today)}</span></div>}
+        <dl>
+          {b.score !== null && <div class="big"><dt>CVSS score</dt><dd>{scoreText(b.score)}</dd></div>}
+          <div><dt>Exploitation</dt><dd class={b.x ? 'hot' : ''}>{d.status}</dd></div>
+          <div><dt>Priority</dt><dd>{labels[d.priority]}</dd></div>
+          <div><dt>Weakness</dt><dd>{d.weaknesses.join(', ')}{d.cwes.length > 0 && ` (${d.cwes.join(', ')})`}</dd></div>
+          <div><dt>Identifier</dt><dd>{d.identifier}</dd></div>
+          <div><dt>Published</dt><dd>{published}</dd></div>
+        </dl>
+        <p class="ticket-actions"><button type="button" class="btn solid" id="copy-ticket" data-ticket={ticket}>Copy as a ticket</button><button type="button" class="btn" data-save={b.url} aria-pressed="false"><span class="off">Save</span><span class="on">Saved</span></button></p>
+        <p class="sr-only" role="status" id="copied"></p>
+        <p class="ticket-follow">I run <button type="button" class="pick" data-topic={`Vendor:${d.vendor}`} aria-pressed="false">{d.vendor}</button> {d.product !== d.vendor && <button type="button" class="pick" data-topic={`Product:${d.product}`} aria-pressed="false">{d.product}</button>}</p>
+      </aside>
+      <div class="advisory-main">
+        <section class="plain"><h2>In plain words</h2><p>{d.eli5}</p></section>
+        <section><h2>How the attack runs</h2>
+          <ol class="route" style={`--stops:${d.flow.length}`}>{d.flow.map((s) => <li><strong>{s.label}</strong><p>{s.detail}</p></li>)}</ol>
+          {trip && <p class="route-more"><a class="link" href={`/map/?from=${trip[0]}&by=${trip[1]}&to=${trip[2]}`}>{alike > 1 ? `See the ${alike} advisories that take this route on the attack map` : 'See where this sits on the attack map'}</a></p>}
+        </section>
+        <div class="prose"><Content /></div>
+        <section class="sources"><h2>Sources</h2><p>Open the vendor advisory before making a production change.</p><ul>{d.sourceLinks.map((s) => <li><a class="link" href={s.url} target="_blank" rel="noreferrer">{s.label}</a></li>)}</ul></section>
+      </div>
+    </div>
+    {related.length > 0 && <section class="shell related"><h2>Also from {d.vendor}</h2><ol class="rows" set:html={related.map((r) => row(r, today)).join('')} />{others > related.length && <a class="link" href={`/advisories/?q=${encodeURIComponent(d.vendor)}`}>All {others + 1} for {d.vendor}</a>}</section>}
   </article>
 </BaseLayout>
-
-<style>
-  .advisory-kicker :global(.save){margin-left:auto}
-</style>
+<script>
+  import '../../scripts/store';
+  import { countdown, localToday } from '../../lib/brief';
+  const due = document.querySelector<HTMLElement>('[data-due]');
+  if (due) { due.textContent = countdown(due.dataset.due!); if (due.dataset.due! < localToday()) due.parentElement!.firstElementChild!.textContent = 'Was due'; }
+  const copy = document.querySelector<HTMLButtonElement>('#copy-ticket')!, said = document.querySelector('#copied')!;
+  copy.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(copy.dataset.ticket!); copy.textContent = 'Copied'; said.textContent = 'Ticket copied as Markdown'; }
+    catch { copy.textContent = 'Copy is blocked here'; }
+    setTimeout(() => { copy.textContent = 'Copy as a ticket'; }, 2200);
+  });
+</script>

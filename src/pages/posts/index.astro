@@ -1,20 +1,13 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import PostCard from '../../components/PostCard.astro';
-import { isPublished, newestPostsFirst } from '../../lib/content';
-
+import { isPublished, newestPostsFirst, postUrl } from '../../lib/content';
 const posts = (await getCollection('posts')).filter(isPublished).sort(newestPostsFirst);
+const date = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 ---
-
-<BaseLayout
-  title="Posts | vuln.management"
-  description="Practical posts about modern vulnerability management, AI agents, and the backlog that refuses to become self-aware."
->
-  <section class="section shell" aria-label="All posts">
-    <h1 class="page-title">Posts</h1>
-    <div class="card-grid">
-      {posts.map((entry, index) => <PostCard entry={entry} index={index} />)}
-    </div>
+<BaseLayout title="Posts | vuln.management" description="Practical posts about modern vulnerability management, AI agents, and the backlog that refuses to become self-aware.">
+  <section class="shell page">
+    <h1>Posts</h1>
+    <ol class="post-list">{posts.map((p) => <li><a href={postUrl(p)}><h2>{p.data.title}</h2><p>{p.data.description}</p><small>{p.data.eyebrow}, {p.data.readingTime}, {date(p.data.publishedAt)}</small></a></li>)}</ol>
   </section>
 </BaseLayout>

@@ -1,0 +1,65 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { isPublished } from '../../lib/content';
+import { brief } from '../../lib/brief';
+import { AREAS } from '../../lib/taxonomy';
+import { layout, lines, labelOf, type Trip } from '../../lib/map';
+
+const all = (await getCollection('advisories')).filter(isPublished).map(brief);
+const seen = new Map<string, Trip>();
+for (const b of all) if (b.trip) { const t = seen.get(b.trip) ?? seen.set(b.trip, [...b.trip.split(' '), 0, 0] as unknown as Trip).get(b.trip)!; t[3]++; if (b.x) t[4]++; }
+const trips = [...seen.values()].sort((a, b) => b[3] - a[3]);
+const total = trips.reduce((s, t) => s + t[3], 0), exploited = trips.reduce((s, t) => s + t[4], 0);
+const map = layout(trips, 1314);
+const left = all.length - total;
+const share = AREAS.map(({ key, label }) => { const mine = trips.filter((t) => t[0] === key); return { key, label, n: mine.reduce((s, t) => s + t[3], 0), x: mine.reduce((s, t) => s + t[4], 0) }; }).filter((a) => a.n).sort((a, b) => b.x / b.n - a.x / a.n);
+const params = ['from', 'by', 'to'];
+---
+<BaseLayout title="The attack map" description={`${total} security advisories drawn as one map: what is attacked, the way in, and what the attacker gets.`}>
+  <section class="shell page map-page">
+    <header class="map-head">
+      <h1>The attack map</h1>
+      <p class="lede">{total} advisories, each one a journey from the thing attacked to what the attacker gets. The thicker the line, the more advisories follow it. <b class="red-word">Red lines</b> are known to be exploited.</p>
+    </header>
+    <div class="map-bar">
+      <div class="tabs" role="group" aria-label="Which journeys to draw">
+        <button type="button" data-x="" aria-pressed="true">All {total}</button>
+        <button type="button" data-x="1" aria-pressed="false">The {exploited} known exploited</button>
+      </div>
+      <p id="map-says" role="status">Pick any stop to follow its lines.</p>
+      <button type="button" class="link" id="map-clear" hidden>Clear</button>
+    </div>
+    <div class="map-pan" tabindex="0" role="group" aria-label="Attack map">
+      <div class="map" id="map" style={`height:${Math.ceil(map.h) + 44}px`}>
+        <p class="map-col" style="left:0">What is attacked</p><p class="map-col mid">The way in</p><p class="map-col end">What they get</p>
+        <svg viewBox={`0 0 ${map.w} ${map.h}`} height={map.h} preserveAspectRatio="none" fill="none" aria-hidden="true" set:html={lines(map, trips, ['', '', ''], false)} />
+        {map.stops.map((s) => (
+          <button type="button" class:list={['stop', `s${s.stage}`]} data-stage={s.stage} data-key={s.key} aria-pressed="false" style={`top:${(s.y + 44).toFixed(1)}px;height:${s.h.toFixed(1)}px`}>
+            <span>{labelOf(s.stage, s.key)}</span><b>{s.n}</b><i></i>
+          </button>
+        ))}
+      </div>
+    </div>
+    <div class="map-list map-two" id="map-list">
+     <section>
+      <h2>How much is exploited</h2>
+      <ol class="shares">
+        {share.map((a) => <li><a href={`/map/?from=${a.key}&x=1`} data-trip={`${a.key}  `} data-only="1"><span>{a.label}</span><i style={`--share:${((a.x / a.n) * 100).toFixed(1)}%`}></i><b>{a.x} of {a.n}</b></a></li>)}
+      </ol>
+     </section>
+     <section>
+      <h2>Busiest journeys</h2>
+      <ol class="journeys">
+        {trips.slice(0, 8).map((t) => <li><a href={`/map/?${params.map((p, i) => `${p}=${t[i]}`).join('&')}`} data-trip={t.slice(0, 3).join(' ')}><b>{t[3]}</b><span>{labelOf(0, t[0] as string)}</span><span>{labelOf(1, t[1] as string)}</span><span>{labelOf(2, t[2] as string)}</span><em>{t[4] ? `${t[4]} exploited` : ''}</em></a></li>)}
+      </ol>
+     </section>
+    </div>
+    <div class="map-list" id="map-found" hidden></div>
+    <p class="fine map-note">Each advisory is drawn once, by its main technology, weakness and outcome, so a stop can show fewer than the same filter on the advisories page. {left} advisories are left off because their tags do not fit a stop in every column. A thick line means many advisories were published here, not that attacks are more common.</p>
+    <script is:inline type="application/json" id="map-data" set:html={JSON.stringify(trips)} />
+  </section>
+</BaseLayout>
+<script>
+  import '../../scripts/map';
+</script>

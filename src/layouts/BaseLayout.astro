@@ -1,8 +1,7 @@
 ---
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
-import '../styles/global.css';
-import '../styles/editorial.css';
+import '../styles/site.css';
 
 interface Props {
   title?: string;
@@ -13,10 +12,10 @@ interface Props {
 }
 
 const {
-  title = 'vuln.management | Vulnerability management for the agentic era',
+  title = 'vuln.management | What to patch, and by when',
   description = 'Independent posts, practical playbooks, security advisories, and memes about modern vulnerability management.',
-  image = '/images/network.jpg',
-  imageAlt = 'vuln.management · Vulnerability Intelligence. Security is all about context. A green shield protects a network of servers.',
+  image = '/images/social.png',
+  imageAlt = 'vuln.management: what to patch, and by when. A yellow timetable of vulnerability deadlines.',
   article = false,
 } = Astro.props;
 
@@ -25,24 +24,22 @@ const socialImage = new URL(image, Astro.site);
 ---
 
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#050b08" />
+    <meta name="theme-color" content="#ffffff" />
     <script is:inline>
       try {
-        const theme = localStorage.getItem('vm-theme') ?? localStorage.getItem('vm-celestial-theme');
-        if (theme === 'light') {
-          document.documentElement.dataset.theme = 'light';
-          document.querySelector('meta[name="theme-color"]').content = '#f2f8f3';
-        }
+        const saved = localStorage.getItem('vm-theme');
+        const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
       } catch {}
     </script>
-    <link rel="preload" href="/fonts/chakra-petch-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/sofia-sans-condensed.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/sofia-sans.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/svg+xml" href="/images/mark.svg" />
     <link rel="alternate" type="application/rss+xml" title="vuln.management" href="/rss.xml" />

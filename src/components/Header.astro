@@ -1,60 +1,23 @@
 ---
-import Icon from './Icon.astro';
-const links = [
-  ['/', 'Overview'],
-  ['/advisories/', 'Advisories'],
-  ['/posts/', 'Posts'],
-  ['/memes/', 'Memes'],
-  ['/about/', 'About'],
-];
-const current = (href: string) => (href === '/' ? Astro.url.pathname === '/' : Astro.url.pathname.startsWith(href)) ? 'page' : undefined;
+const links = [['/advisories/', 'Advisories'], ['/map/', 'Attack map', 'Map'], ['/scanner/', 'Secret scanner', 'Scanner'], ['/posts/', 'Posts'], ['/memes/', 'Memes'], ['/about/', 'About']];
+const current = (href: string) => (Astro.url.pathname.startsWith(href) ? 'page' : undefined);
 ---
-<header class="mast">
-  <nav class="shell navigation" aria-label="Primary navigation">
-    <a class="brand" href="/" aria-label="vuln.management home">
-      <img src="/images/mark.svg" width="41" height="39" alt="" />
-      <span>vuln<b>.</b><span>management</span></span>
-    </a>
-    <button id="nav-toggle" aria-label="Menu" aria-expanded="false" aria-controls="nav-links">
-      <Icon name="menu"/><Icon name="close"/>
-    </button>
-    <div class="nav-links" id="nav-links">
-      {links.map(([href, label]) => <a href={href} aria-current={current(href)}>{label}</a>)}
-      <a class="rss" href="/rss.xml" aria-label="RSS feed" title="RSS feed"><Icon name="rss" size={18}/><span>RSS</span></a>
-    </div>
-    <button id="theme" aria-label="Dark mode" aria-pressed="true" title="Toggle dark mode">
-      <Icon name="moon"/><Icon name="sun"/>
-    </button>
-    <a href="/scanner/" class="tool" aria-label="Secret Scanner" title="Secret Scanner" aria-current={current('/scanner/')}> <Icon name="scanner" size={18}/> <span><span>Secret </span>Scanner</span></a>
-  </nav>
+<header class="site-header">
+  <div class="shell">
+    <a class="brand" href="/" aria-current={Astro.url.pathname === '/' ? 'page' : undefined}>vuln<i>.</i>management</a>
+    <nav aria-label="Main">{links.map(([href, label, short]) => <a href={href} aria-current={current(href)} aria-label={short && label}>{short ? <><span class="long">{label}</span><span class="short">{short}</span></> : label}</a>)}</nav>
+    <button id="theme" type="button" aria-pressed="false" aria-label="Dark mode"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z"/></svg></button>
+  </div>
 </header>
 <script>
-  const theme = document.querySelector<HTMLButtonElement>('#theme')!;
-  const root = document.documentElement;
-  theme.setAttribute('aria-pressed', String(root.dataset.theme === 'dark'));
-  theme.addEventListener('click', () => {
-    const dark = root.dataset.theme !== 'dark';
-    root.dataset.theme = dark ? 'dark' : 'light';
-    document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content = dark ? '#050b08' : '#f2f8f3';
-    theme.setAttribute('aria-pressed', String(dark));
-    try { localStorage.setItem('vm-theme', root.dataset.theme); } catch {}
+  const button = document.querySelector<HTMLButtonElement>('#theme')!, root = document.documentElement;
+  const paint = () => { const dark = root.dataset.theme === 'dark'; button.setAttribute('aria-pressed', String(dark)); document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content = dark ? '#0b0c12' : '#ffffff'; };
+  const flip = () => { root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('vm-theme', root.dataset.theme); } catch {} paint(); };
+  // Night spreads out from the switch, and day does the same.
+  button.addEventListener('click', () => {
+    if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return flip();
+    const b = button.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2, far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    document.startViewTransition(flip).ready.then(() => root.animate({ clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${far}px at ${x}px ${y}px)`] }, { duration: 750, easing: 'cubic-bezier(.5,0,.2,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
   });
-
-  const toggle = document.querySelector<HTMLButtonElement>('#nav-toggle')!;
-  const links = document.querySelector('#nav-links')!;
-  function show(open: boolean) {
-    toggle.setAttribute('aria-expanded', String(open));
-    links.classList.toggle('open',open);
-  }
-  toggle.addEventListener('click', () => show(!links.classList.contains('open')));
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && links.classList.contains('open')) {
-      show(false);
-      toggle.focus();
-    }
-  });
-  for (const event of ['click','focusin']) document.addEventListener(event, e => {
-    if (!(e.target as Element)?.closest('.navigation')) show(false);
-  });
-  matchMedia('(min-width: 981px)').addEventListener('change',()=>show(false));
+  paint();
 </script>

@@ -1,6 +1,8 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import Chart from '../../components/Chart.astro';
+import { tally, published, publishedTable } from '../../lib/chart';
 import Stack from '../../components/Stack.astro';
 import { isPublished, newestAdvisoriesFirst } from '../../lib/content';
 import { AREAS, FAMILIES } from '../../lib/taxonomy';
@@ -41,6 +43,9 @@ const by = (rules: typeof AREAS, key: 'areas' | 'families') => rules.map((r) => 
         <p role="status"><b id="count">{all.length}</b> <span id="count-of">advisories</span> <button type="button" class="link" id="clear" hidden>Clear filters</button></p>
         <label>Sort by <select id="sort"><option value="new">Newest</option><option value="score">Highest score</option><option value="due">Deadline</option></select></label>
       </div>
+      <p class="under">When these were published: the count over the seven days up to each date, for the last three months.</p>
+      <Chart id="found-chart" label="These advisories, published in the seven days up to each date." svg={published(tally(all), today, 960, 200).svg} table={publishedTable(tally(all), today)} short />
+      <script is:inline type="application/json" id="tally" set:html={JSON.stringify(tally(all))} />
       <div id="list">{[...groupBy(all, (b) => b.day)].map(([day, list]) => <section><h2 class="day">{fullDay(day)}</h2><ol class="rows" set:html={list.map((b) => row(b, today)).join('')} /></section>)}</div>
       <button type="button" class="btn" id="more" hidden>Show more</button>
       <p class="fine">Independent summaries. Check affected versions and fixes against the linked vendor guidance.</p>

@@ -1,16 +1,20 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import Night from '../components/Night.astro';
+import Chart from '../components/Chart.astro';
 import Stack from '../components/Stack.astro';
 import { isPublished, newestPostsFirst, newestAdvisoriesFirst, postUrl } from '../lib/content';
-import { brief, topicsOf, row, rows, groupBy, worstFirst, fullDay, dueHead, localToday, dayMonth } from '../lib/brief';
+import { brief, topicsOf, row, groupBy, worstFirst, fullDay, localToday, dayMonth } from '../lib/brief';
+import { tally, published, publishedTable } from '../lib/chart';
+import { vendors, wheel, wheelTable } from '../lib/wheel';
+import { ahead, dates, skyline } from '../lib/when';
+import { clusters, count, home, SIDE } from '../lib/dots';
 import { DETECTORS } from '../lib/secret-scanner/detectors';
 
 const posts = (await getCollection('posts')).filter(isPublished).sort(newestPostsFirst);
 const all = (await getCollection('advisories')).filter(isPublished).sort(newestAdvisoriesFirst).map(brief);
 const today = localToday();
-const due = all.filter((b) => b.due && b.due >= today).sort((a, b) => a.due!.localeCompare(b.due!) || worstFirst(a, b));
+const due = ahead(all, today);
 const past = all.filter((b) => b.due && b.due < today).length;
 
 const counts = new Map<string, number>();
@@ -21,62 +25,84 @@ const weight = new Map<string, number>();
 for (const b of all) weight.set(b.vendor, (weight.get(b.vendor) ?? 0) + (b.x ? 5 : 1));
 const quick = [...weight].sort((a, b) => b[1] - a[1]).slice(0, 9).map(([v]) => v);
 
-const days = [...groupBy(all, (b) => b.day)].slice(0, 14);
-const most = Math.max(...days.map(([, l]) => l.length));
-const latest = days.slice(0, 3);
+const latest = [...groupBy(all, (b) => b.day)].slice(0, 2);
+const counts7 = tally(all), makers = vendors(all, today), kinds = clusters(all, today), loose = all.filter((b) => !home(b)).length;
+const json = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
 ---
 <BaseLayout>
-  <section class="poster">
-    <div class="shell">
-      <div class="poster-head">
-        <Night past={past} />
+  <section class="shell front">
+    <div class="front-grid" id="wheel">
+      <div class="front-side">
         <h1>What to patch, and by when.</h1>
-        <div>
-          <p class="lede">{all.length} plain-language advisories for the people who have to fix things. The <span id="due-count">{due.length}</span> below are being exploited now and have a deadline ahead.</p>
-          <form class="search" role="search" action="/advisories/">
-            <input type="search" name="q" placeholder="CVE, vendor or product" aria-label="Search advisories" autocomplete="off" spellcheck="false" />
-            <button class="btn solid">Search</button>
-            <div class="hits" hidden></div>
-          </form>
-          <div class="night-key"><p id="night-says"></p><button type="button" class="btn small" id="night-play">What if nobody patches?</button></div>
-        </div>
-      </div>
-      <div class="stackbar">
-        <p>Show only what I run:</p>
+        <p class="lede">Every vendor written about here is a spoke, longer for more advisories. <b class="red-word">Red</b> means at least one of its flaws is being exploited. A <span class="yellow-word">yellow</span> edge means a patch is due.</p>
+        {due.length > 0 && <p class="jump"><a class="link" href="#when">See the {due.length} patches due by {dayMonth(due.at(-1)!.due!)}</a></p>}
+        <form class="search" role="search" action="/advisories/">
+          <input type="search" name="q" placeholder="CVE, vendor or product" aria-label="Search advisories" autocomplete="off" spellcheck="false" />
+          <button class="btn solid">Search</button>
+          <div class="hits" hidden></div>
+        </form>
+        <p class="picks-title">Light up what I run</p>
         <div class="picks">
           {quick.map((v) => <button type="button" class="pick" data-topic={`Vendor:${v}`} aria-pressed="false">{v}</button>)}
           <span id="more-picks"></span>
           <button type="button" class="link" data-stack-open>Something else</button>
+          <button type="button" class="link" id="stack-off" hidden>Show everything</button>
         </div>
       </div>
-      <div class="due-note"><p id="due-note" role="status" hidden></p><button type="button" class="link" id="stack-off" hidden>Show everything</button></div>
-      <div class="due" id="due" data-built={today} data-past={past}>
-        {[...groupBy(due, (b) => b.due!)].map(([day, list]) => (
-          <section data-due={day} set:html={`${dueHead(day, today)}<ol class="rows">${rows(list, today, 'name')}</ol>`} />
-        ))}
+      <figure class="wheel">
+        <div class="wheel-box" tabindex="0" role="group" aria-label="Vendor wheel. Use the arrow keys to go from one vendor to the next, and Enter to see its advisories.">
+          <div class="art" set:html={wheel(makers, 900, 880).svg} />
+          <div class="hub" role="status"><b class="long">{all.length.toLocaleString('en')}</b><span>advisories</span><span>from {makers.length} vendors</span></div>
+        </div>
+        <div class="wheel-note"><p>Tap a spoke to see whose it is.</p></div>
+        <details class="as-table"><summary>Show as a table</summary><div id="wheel-table" set:html={wheelTable(makers)} /></details>
+      </figure>
+    </div>
+    <script is:inline type="application/json" id="vendors" set:html={json(makers)} />
+    <script is:inline type="application/json" id="tally" set:html={json(counts7)} />
+  </section>
+
+  <section class="poster" id="when" aria-labelledby="due-title">
+    <div class="shell">
+      <div class="poster-top">
+        <h2 id="due-title">{due.length} patches due</h2>
+        <p>Flaws being exploited now, on the day each must be fixed. The bigger the date, the more is due. Pick a stack to go to its day.</p>
       </div>
-      <p class="poster-foot">Dates are the remediation deadlines for flaws in CISA’s Known Exploited Vulnerabilities catalog. CISA lists a flaw once exploitation is confirmed, whatever its score, which is why a 3.5 can sit next to a 9.8. <a class="link" href="/advisories/?due=past">{past} more are past their date</a></p>
+      <ol class="skyline" id="skyline" set:html={skyline(due, today)} />
+      <p class="due-note" id="due-note" role="status" hidden></p>
+      <div class="due" id="due" data-built={today} set:html={dates(due, today)} />
+      <p class="poster-foot">Dates are the remediation deadlines for flaws in CISA’s Known Exploited Vulnerabilities catalog. CISA lists a flaw once exploitation is confirmed, whatever its score, which is why a 3.5 can sit next to a 9.8. <a class="link" href="/advisories/?due=past">See the {past} past their date</a></p>
     </div>
   </section>
 
+  <section class="shell kinds" aria-labelledby="kinds-title">
+    <h2 id="kinds-title">Every advisory, one dot each</h2>
+    <p class="under">Gathered by the kind of product. Point at a dot to see what it is. <span class="keys"><span><svg viewBox="0 0 14 14"><path class="dp" d="M7 7h0" /></svg>Exploited</span><span><svg viewBox="0 0 14 14"><path class="da" d="M7 7h0" /><path class="da2" d="M7 7h0" /></svg>Exploited, deadline ahead</span><span><svg viewBox="0 0 14 14"><path class="do" d="M7 7h0" /><path class="do2" d="M7 7h0" /></svg>Not known to be exploited</span></span></p>
+    <ol>{kinds.map((k) => (
+      <li data-kind={k.key}><h3><a href={`/advisories/?area=${k.key}`}>{k.label}</a></h3>
+        <svg viewBox={`0 0 ${SIDE} ${SIDE}`} aria-hidden="true" set:html={k.svg + '<g class="hit"></g>'} />
+        <p class="kind-n" set:html={count(k, false)} /></li>
+    ))}</ol>
+    <div class="tip" hidden></div>
+    <p class="due-foot">Each advisory appears once, under its main product type.{loose > 0 && ` ${loose} fit none of these and are left off.`} Many dots mean many advisories were written here, not that attacks are more common.</p>
+  </section>
+
   <section class="shell fresh" aria-labelledby="new-title">
-    <div class="fresh-side">
-      <h2 id="new-title">New</h2>
-      <ol class="daybar" aria-label="Show one day">
-        {days.map(([day, list]) => <li><button type="button" data-day={day} aria-pressed="false" aria-label={`${dayMonth(day)}, ${list.length} advisories`}><span>{dayMonth(day)}</span><i style={`width:${Math.max(3, (list.length / most) * 100)}%`}></i><b>{list.length}</b></button></li>)}
-      </ol>
-      <a class="link" href="/advisories/">All {all.length} advisories</a>
-    </div>
-    <div>
+    <h2 id="new-title">New advisories</h2>
+    <p class="under">Published here in the seven days up to each date. Pick a day to read what came out. A rising line means more was written up, not that attacks went up.</p>
+    <Chart id="new-chart" label="Advisories published in the seven days up to each date." svg={published(counts7, today, 1314, 280).svg} table={publishedTable(counts7, today)} short />
+    <div class="fresh-bar">
       <div class="tabs" role="group" aria-label="Filter new advisories">
         <button type="button" data-view="all" aria-pressed="true">Everything</button>
         <button type="button" data-view="x" aria-pressed="false">Known exploited</button>
         <button type="button" data-view="saved" aria-pressed="false">Saved</button>
       </div>
-      <p class="sr-only" id="fresh-status" role="status"></p>
-      <div id="fresh">
-        {latest.map(([day, list]) => <section><h3 class="day">{fullDay(day)}</h3><ol class="rows" set:html={[...list].sort(worstFirst).slice(0, 8).map((b) => row(b, today)).join('')} />{list.length > 8 && <button type="button" class="link more" data-day={day}>All {list.length} from {dayMonth(day)}</button>}</section>)}
-      </div>
+      <button type="button" class="link" id="day-off" hidden>Show every day</button>
+      <a class="link" href="/advisories/">All {all.length} advisories</a>
+    </div>
+    <p class="sr-only" id="fresh-status" role="status"></p>
+    <div id="fresh">
+      {latest.map(([day, list]) => <section><h3 class="day">{fullDay(day)}</h3><ol class="rows" set:html={[...list].sort(worstFirst).slice(0, 8).map((b) => row(b, today)).join('')} />{list.length > 8 && <button type="button" class="link more" data-day={day}>All {list.length} from {dayMonth(day)}</button>}</section>)}
     </div>
   </section>
 

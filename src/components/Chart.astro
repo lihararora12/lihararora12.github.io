@@ -1,0 +1,12 @@
+---
+// The frame around a line chart. The drawing itself comes from lib/chart.ts, here and again in the browser.
+interface Props { id: string; label: string; svg: string; table: string; short?: boolean }
+const { id, label, svg, table, short = false } = Astro.props;
+---
+<figure class:list={['chart', { short }]} id={id}>
+  <div class="plot" tabindex="0" role="group" aria-label={`${label} Use the arrow keys to read it day by day.`}>
+    <div class="art" set:html={svg} />
+    <div class="tip" role="status" hidden></div>
+  </div>
+  <details class="as-table"><summary>Show as a table</summary><div set:html={table} /></details>
+</figure>

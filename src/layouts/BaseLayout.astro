@@ -15,7 +15,7 @@ const {
   title = 'vuln.management | What to patch, and by when',
   description = 'Independent posts, practical playbooks, security advisories, and memes about modern vulnerability management.',
   image = '/images/social.png',
-  imageAlt = 'vuln.management: what to patch, and by when. A yellow timetable of vulnerability deadlines.',
+  imageAlt = 'vuln.management: what to patch, and by when. A wheel of vendors, one spoke for each, red where flaws are being exploited.',
   article = false,
 } = Astro.props;
 
@@ -24,18 +24,17 @@ const socialImage = new URL(image, Astro.site);
 ---
 
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#0b0c12" />
     <script is:inline>
       try {
-        const saved = localStorage.getItem('vm-theme');
-        const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        // Dark unless the reader has switched to light.
+        if (localStorage.getItem('vm-theme') === 'light') document.documentElement.dataset.theme = 'light';
       } catch {}
     </script>
     <link rel="preload" href="/fonts/sofia-sans-condensed.woff2" as="font" type="font/woff2" crossorigin />

@@ -64,6 +64,8 @@ export function rows(list: Brief[], today = localToday(), lead: 'title' | 'name'
   for (const b of list) { const k = lead === 'name' ? `${b.name}|${b.how}` : `${b.title}|${b.id}`; seen.set(k, (seen.get(k) ?? 0) + 1); }
   return list.map((b) => row(b, today, lead, lead === 'name' && (seen.get(`${b.name}|${b.how}`) ?? 0) > 1)).join('');
 }
+/** "Red Hat" as it appears in a link: red-hat. */
+export const slug = (v: string) => v.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 /** Exploited first, then by score. */
 export const worstFirst = (a: Brief, b: Brief) => Number(b.x) - Number(a.x) || (b.score ?? 0) - (a.score ?? 0);
 export function groupBy<T>(list: T[], key: (t: T) => string) {

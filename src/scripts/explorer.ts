@@ -1,5 +1,7 @@
 import { all } from './data';
-import { row, groupBy, worstFirst, fullDay, countdown, localToday, topicsOf, haystack, type Brief } from '../lib/brief';
+import { row, groupBy, worstFirst, fullDay, countdown, localToday, topicsOf, haystack, slug, type Brief } from '../lib/brief';
+import { tally, published, publishedTable, type Tally } from '../lib/chart';
+import { plot } from './plot';
 import { stack, inStack, saved, onChange, paintSaves } from './store';
 
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
@@ -9,14 +11,13 @@ const PAGE = 100, today = localToday();
 const chosen = new Map<string, Set<string>>();
 let limit = PAGE;
 
-const slug = (v: string) => v.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 const set = (key: string, values: string[]) => { if (values.length) chosen.set(key, new Set(values)); else chosen.delete(key); };
 
 // Links shared from the earlier explorer named exact tags. They still work: each becomes an exact match on that tag.
 const LEGACY = ['technology', 'weakness', 'impact', 'evidence', 'action', 'priority'];
 const params = new URLSearchParams(location.search);
 input.value = params.get('q') ?? '';
-for (const key of ['x', 'due', 'score', 'watch', 'saved', 'area', 'weakness-type']) set(key, (params.get(key) ?? '').split(',').filter(Boolean));
+for (const key of ['x', 'due', 'score', 'watch', 'saved', 'area', 'weakness-type', 'vendor']) set(key, (params.get(key) ?? '').split(',').filter(Boolean));
 for (const key of LEGACY) set(key, (params.get(key) ?? '').split(',').filter(Boolean));
 if (chosen.get('evidence')?.has('cisa-kev')) { chosen.delete('evidence'); set('x', ['1']); }
 if (['score', 'due'].includes(params.get('sort') ?? '')) sort.value = params.get('sort')!;
@@ -30,12 +31,19 @@ const tests: Record<string, (b: Brief, v: string) => boolean> = {
   area: (b, v) => b.areas.includes(v),
   'weakness-type': (b, v) => b.families.includes(v),
   technology: (b, v) => b.tech.some((t) => slug(t) === v),
+  vendor: (b, v) => slug(b.vendor) === v,
   priority: (b, v) => b.priority === v,
 };
 const other = (b: Brief, v: string) => `-${slug(b.more)}-`.includes(`-${v}-`);
 const matches = (b: Brief, words: string[]) =>
   words.every((w) => haystack(b).includes(w)) && [...chosen].every(([k, vs]) => [...vs].some((v) => (tests[k] ?? other)(b, v)));
 
+// The line follows the filters: whatever the list shows, this is when it was published.
+let counts: Tally = JSON.parse($('#tally').textContent!);
+const redraw = plot($('#found-chart'), {
+  draw: (w, h) => published(counts, today, w, h),
+  tell: (p) => ({ title: fullDay(p.day), lines: [{ value: String(p.n[0]), label: 'in the 7 days to here', cls: 'ink' }, { value: String(p.n[1]), label: 'of them exploited', cls: 'red' }] }),
+});
 function url() {
   const p = new URLSearchParams();
   if (input.value.trim()) p.set('q', input.value.trim());
@@ -55,8 +63,9 @@ async function draw(keep = false) {
   const found = data.filter((b) => matches(b, words));
   const filtered = words.length > 0 || chosen.size > 0;
   $('#count').textContent = String(found.length);
-  $('#count-of').textContent = filtered ? `of ${data.length} advisories` : 'advisories';
+  $('#count-of').textContent = filtered ? `of ${data.length} advisories${chosen.has('vendor') && found.length ? `, from ${found[0].vendor}` : ''}` : 'advisories';
   $('#clear').hidden = !filtered;
+  counts = tally(found); $('#found-chart').hidden = !found.length; $('#found-chart .as-table > div').innerHTML = publishedTable(counts, today); redraw();
   let groups: [string, Brief[]][];
   if (sort.value === 'score') groups = [['', [...found].sort((a, b) => (b.score ?? 0) - (a.score ?? 0) || Number(b.x) - Number(a.x)).slice(0, limit)]];
   else if (sort.value === 'due') {

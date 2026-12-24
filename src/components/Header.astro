@@ -1,5 +1,5 @@
 ---
-const links = [['/advisories/', 'Advisories'], ['/map/', 'Attack map', 'Map'], ['/scanner/', 'Secret scanner', 'Scanner'], ['/posts/', 'Posts'], ['/memes/', 'Memes'], ['/about/', 'About']];
+const links = [['/advisories/', 'Advisories'], ['/map/', 'Attack map', 'Map'], ['/memes/', 'Memes'], ['/about/', 'About']];
 const current = (href: string) => (Astro.url.pathname.startsWith(href) ? 'page' : undefined);
 ---
 <header class="site-header">
